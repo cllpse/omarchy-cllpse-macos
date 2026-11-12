@@ -463,7 +463,7 @@ STEPS=(
   "symlinks||Symlink both themes + both plugins (switcher, supermenu)|fn:step_symlinks|"
   "fonts||SF + Comic Code fonts|run:fonts|"
   "fontconfig||fontconfig drop-ins (UI font, SF autohint)|run:fontconfig|"
-  "monospace||Point monospace at SF Mono (omarchy font set)|fn:step_monospace|fonts"
+  "monospace||Point monospace at SF Mono (omarchy font set)|fn:step_monospace|fonts,state"
   "gtk-fonts||Point GTK / GNOME apps at SF Pro / SF Mono|fn:step_gtk_fonts|fonts"
   "hinting||Font hinting -> the default, slight (GTK/GNOME side)|fn:step_hinting|"
   "ghostty||Ghostty font, prefs + unfocused-cursor shader|run:ghostty|"
@@ -503,7 +503,7 @@ STEPS=(
   "tailscale||Tailscale SSH — no sshd, no open port|run:tailscale|"
   "flea||Flea: default file manager + file dialogs, SUPER+ALT+SPACE|run:flea|hypr"
   "twister|optin|Midi Fighter Twister: top-left push cycles its LED colour (custom firmware)|run:twister|"
-  "theme||Apply the theme|fn:step_theme|symlinks"
+  "theme||Apply the theme|fn:step_theme|symlinks,state"
   "keyd|sudo|keyd: Figma modifier remap (sudo)|run:keyd|hypr"
   "hypr-reload|auto|hyprctl reload|fn:step_hypr_reload|"
   "chromium-policy|sudo|Chromium managed policy (sudo)|run:chromium policy|"
@@ -693,7 +693,10 @@ esac
 # macos-shortcuts.lua actually binds. `flea` binds SUPER+ALT+SPACE in a block
 # that only survives if it lands after the `keybinds` block `hypr` writes.
 # `figma` installs the app whose launcher entry `applications` corrects, which
-# is why figma.sh normally calls apply.sh itself.
+# is why figma.sh normally calls apply.sh itself. `monospace` and `theme` also
+# need `state`: they change the font and the theme revert.sh puts back, and the
+# checklist, --look and --all all record those first, but `apply.sh theme` on
+# its own did not until 2026-11-12, so revert had nothing to put back.
 #
 # Rather than refuse a selection, pull the missing ones in and say so. The loop
 # repeats because a prerequisite can have its own.

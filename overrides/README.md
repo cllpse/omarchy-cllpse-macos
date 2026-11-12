@@ -120,7 +120,9 @@ same symlink, `keyd` defines the `figma:C` / `figma_ctrl:C` layers that
 `hypr`'s `macos-shortcuts.lua` actually binds, `flea` binds SUPER+ALT+SPACE in a
 block that only survives if it lands after the `keybinds` block `hypr` writes,
 and `figma` installs the app whose launcher entry `applications` corrects.
-`--list` shows what each one needs.
+`monospace` and `theme` also pull in `state`, which records the font and theme
+revert.sh puts back (on their own they did not until 2026-11-12, so revert had
+nothing to restore). `--list` shows what each one needs.
 
 Order is always the canonical one regardless of what you pick or the order you
 name it in: several steps only work after an earlier one — `hypr-reload` reloads
