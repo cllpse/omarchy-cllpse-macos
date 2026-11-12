@@ -16,7 +16,8 @@
 -- describes. The unbind below is belt and braces for a machine whose allowlist
 -- lists the chord.
 --
--- Not reachable while Figma is focused, like every SUPER chord the figma:C keyd
--- layer does not carve out -- see the note in macos-shortcuts.lua.
+-- Reachable while Figma is focused through the figma:C keyd layer's SPACE
+-- carve-out, which a held ALT passes through -- see the note in
+-- macos-shortcuts.lua.
 hl.unbind("SUPER + ALT + SPACE")
 o.bind("SUPER + ALT + SPACE", "Flea", { launch = "flea --gui" })

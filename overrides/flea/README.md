@@ -189,8 +189,8 @@ machine where `hypr` has never run, the `: flea` block would be appended before
 the `keybinds` block. The next scan would find SUPER+ALT+SPACE bound and not
 allowlisted, and the generated unbind, landing after it, would remove it.
 
-Like every SUPER chord outside the `figma:C` layer's carve-outs, it does nothing
-while Figma is focused.
+It works while Figma is focused through the `figma:C` layer's `space = M-space`
+carve-out, which a held Alt passes through.
 
 ## Revert
 

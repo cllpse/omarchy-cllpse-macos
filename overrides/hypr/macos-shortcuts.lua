@@ -468,18 +468,22 @@ o.bind("SUPER + minus", "Zoom out (Cmd+-)", zoom("minus"))
 --
 -- The cost, which is real and bounded: while Figma is focused Hyprland never
 -- sees SUPER, so a chord the layer does not carve out cannot reach a bind
--- here -- SUPER + SPACE among them. The layer's own carve-outs are TAB (the
--- window switcher, since Cmd+Tab is the app switcher on macOS and not a Figma
--- shortcut) and Q (below). WM_MOD is untouched -- it is Ctrl+Alt and only the
--- meta key is bound -- so workspaces and window management still work, which
--- is the way out. Note the corollary: in Figma, SUPER + ALT emits Ctrl+Alt and
--- therefore fires the WM_MOD binds.
+-- here. The layer's own carve-outs are TAB (the window switcher, since Cmd+Tab
+-- is the app switcher on macOS and not a Figma shortcut), SPACE (the
+-- supermenu, the top bar toggle and Flea: Cmd+Space is Spotlight on macOS)
+-- and Q (below). WM_MOD is untouched -- it is Ctrl+Alt, and the Control key's
+-- own layer (figma_ctrl) keeps Control on every chord but C -- so workspaces
+-- and window management still work, which is the way out. Note the corollary:
+-- in Figma, SUPER + ALT on any key the layer does not carve out emits Ctrl+Alt
+-- and therefore fires the WM_MOD binds.
 --
 -- SUPER + Q is carved out because Figma cannot answer it at all: its menu
 -- table registers Quit as Electron's `Command+Q`, which is macOS-only, so on
 -- Linux the Ctrl+Q the layer would otherwise emit lands on nothing. The
--- carve-out sends a clean Meta+Q, and the SUPER + Q bind below closes every
--- Figma window -- see overrides/keyd/default.conf for the measurement.
+-- carve-out sends a clean Meta+Q to the SUPER + Q bind above, which closes the
+-- focused window; a held Shift passes through the same carve-out to
+-- SUPER + SHIFT + Q, which closes every Figma window -- see
+-- overrides/keyd/default.conf for the measurement.
 --
 -- SUPER + W is NOT carved out, because Figma does answer it:
 -- `CommandOrControl+W` is bound to closeActiveTab, which is the same chord

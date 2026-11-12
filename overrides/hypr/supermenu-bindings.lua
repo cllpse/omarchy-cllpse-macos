@@ -24,9 +24,10 @@
 -- If the shell is not running the dispatch is a no-op, which is the same
 -- outcome the old IPC toggle had.
 --
--- Not reachable while Figma is focused, like every SUPER chord the figma:C keyd
--- layer does not carve out -- see the note in macos-shortcuts.lua. TAB and Q are
--- the layer's carve-outs; SPACE is not one, so in Figma this does nothing.
+-- Reachable while Figma is focused only because the figma:C keyd layer carves
+-- SPACE out (`space = M-space`, beside TAB and Q) -- see the note in
+-- macos-shortcuts.lua. Without that line Figma receives Ctrl+Space and this
+-- does nothing.
 hl.unbind("SUPER + SPACE")
 o.bind("SUPER + SPACE", "Supermenu", function()
   hl.dispatch(hl.dsp.global("cllpse-supermenu:toggle"))

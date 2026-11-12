@@ -37,11 +37,14 @@ one entry that matters.
 
 **One caveat applies to every chord added from here on.** While Figma is
 focused, keyd binds the meta key to the `figma:C` layer, so Hyprland never sees
-SUPER except for the layer's carve-outs (`tab`, `q`). Any new SUPER chord is
+SUPER except for the layer's carve-outs (`tab`, `q`, `space`). Any new SUPER chord is
 therefore inert in Figma and arrives at Figma as the Ctrl-equivalent instead —
-`SUPER+SHIFT+3` becomes Ctrl+Shift+3, `SUPER+CTRL+Q` becomes a plain Ctrl+Q.
+`SUPER+SHIFT+3` becomes Ctrl+Shift+3, `SUPER+CTRL+F` becomes a plain Ctrl+F.
 That is the accepted cost recorded in `overrides/keyd/default.conf`; it is not a
 reason to skip a chord, but it is a reason not to promise it works everywhere.
+A chord on a carved-out key is the exception: a held modifier passes through a
+carve-out (keyd(1)'s `shift+capslock+j` rule), so `SUPER+CTRL+Q` and
+`SUPER+CTRL+SPACE` would reach Hyprland whole.
 
 ---
 
