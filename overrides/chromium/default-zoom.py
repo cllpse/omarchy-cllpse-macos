@@ -53,7 +53,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import chromium_prefs  # noqa: E402  (path has to be set first)
 
-from chromium_prefs import LABEL, profiles, running  # noqa: E402
+from chromium_prefs import LABEL, SKIPPED, profiles, running  # noqa: E402
 
 # Chromium's default storage partition id. Confirmed against the live profile,
 # whose per_host_zoom_levels sit under the same key.
@@ -152,7 +152,7 @@ def main():
     if running():
         print(f"  - {LABEL} is running; it would overwrite Preferences on exit "
               "— quit it and re-run")
-        return 0
+        return SKIPPED
 
     # A list, NOT a generator: any() short-circuits on the first True, which
     # over a genexp would leave every profile after the first one unwritten.

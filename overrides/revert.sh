@@ -196,19 +196,20 @@ done
 # The other half of that pair: page zoom. Same rule as the font — put back what
 # was recorded at first apply, and with nothing recorded clear the key rather
 # than inventing a zoom, which hands the setting back to Chromium's own default.
-# Skipped entirely if Chromium is running; the script says so and changes
-# nothing, since Chromium rewrites Preferences from memory when it exits.
+# Skipped entirely if Chromium is running; the script says so, changes
+# nothing, since Chromium rewrites Preferences from memory when it exits, and
+# exits 75 -- so the record stays for the re-run it asks for. Until 2026-11-12
+# it exited 0 and the record was deleted anyway, so the re-run reset the zoom
+# to Chromium's default instead of putting the machine's own back.
 if [[ -x $HERE/chromium/default-zoom.py ]]; then
   if [[ -s $STATE/previous-chromium-zoom ]]; then
     prev_zoom="$(<"$STATE/previous-chromium-zoom")"
     say "restoring Chromium default page zoom: ${prev_zoom}%"
-    "$HERE/chromium/default-zoom.py" "$prev_zoom" || true
-    rm -f "$STATE/previous-chromium-zoom"
+    "$HERE/chromium/default-zoom.py" "$prev_zoom" && rm -f "$STATE/previous-chromium-zoom"
   else
     say "clearing Chromium default page zoom (its own default applies)"
-    "$HERE/chromium/default-zoom.py" --reset || true
     # apply.sh leaves it empty to mark its first apply as done.
-    rm -f "$STATE/previous-chromium-zoom"
+    "$HERE/chromium/default-zoom.py" --reset && rm -f "$STATE/previous-chromium-zoom"
   fi
 fi
 
@@ -217,13 +218,12 @@ fi
 # (`--print`'s own format, which this script hands straight back), and with
 # nothing recorded delete both keys so Chromium's own theme applies rather than
 # this script asserting one. Also skipped while Chromium is running, for the
-# same Preferences-from-memory reason.
+# same Preferences-from-memory reason, keeping the record the same way.
 if [[ -x $HERE/chromium/neutral-theme.py ]]; then
   if [[ -s $STATE/previous-chromium-theme ]]; then
     prev_browser_theme="$(<"$STATE/previous-chromium-theme")"
     say "restoring Chromium theme keys: $prev_browser_theme"
-    "$HERE/chromium/neutral-theme.py" "$prev_browser_theme" || true
-    rm -f "$STATE/previous-chromium-theme"
+    "$HERE/chromium/neutral-theme.py" "$prev_browser_theme" && rm -f "$STATE/previous-chromium-theme"
   else
     say "clearing Chromium's theme keys (its own theme applies)"
     "$HERE/chromium/neutral-theme.py" --reset || true

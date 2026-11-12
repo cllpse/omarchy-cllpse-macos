@@ -41,5 +41,7 @@ sudo -n "$WRITER" "$mode" || rc=$?
 # stale lock after a crash cannot pass. Refreshing a Chromium that is not
 # running would START one, windowless, which is what this guards against.
 lock=$(readlink ~/.config/chromium/SingletonLock 2>/dev/null) || exit 0
-[[ $(readlink "/proc/${lock##*-}/exe" 2>/dev/null) == /usr/lib/chromium/chromium ]] || exit 0
+exe=$(readlink "/proc/${lock##*-}/exe" 2>/dev/null) || exit 0
+# " (deleted)" once pacman has replaced the binary under a running browser.
+[[ ${exe% (deleted)} == /usr/lib/chromium/chromium ]] || exit 0
 setsid -f chromium --refresh-platform-policy --no-startup-window &>/dev/null || true

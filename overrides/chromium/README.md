@@ -295,7 +295,10 @@ at 27/17, 1.35 at 23/17.
 
 The zoom follows the scale in the flags file when apply.sh runs. Like every
 Preferences write it needs Chromium closed; while Chromium runs the step says
-so and changes nothing.
+so, changes nothing and exits 75, which revert.sh reads as "keep the record for
+the re-run". "Runs" means a process whose `/proc/<pid>/exe` is the browser,
+including one whose binary pacman has replaced since it started (the link then
+ends in " (deleted)", which the test missed until 2026-11-12).
 
 The rest of this section is the zoom the step derived until 2026-10-16.
 `chromium.sh` computed it from the flags file and from the GTK text factor

@@ -49,7 +49,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import chromium_prefs  # noqa: E402  (path has to be set first)
 
-from chromium_prefs import LABEL, profiles, running  # noqa: E402
+from chromium_prefs import LABEL, SKIPPED, profiles, running  # noqa: E402
 
 # ui::SystemTheme's value for the desktop's own theme. Measured rather than read
 # out of a header: 1 is what produced the neutral GTK frame and menus above.
@@ -177,7 +177,7 @@ def main():
     if running():
         print(f"  - {LABEL} is running; it would overwrite Preferences on exit "
               "— quit it and re-run")
-        return 0
+        return SKIPPED
 
     # A list, NOT a generator: any() short-circuits on the first True, which
     # over a genexp would leave every profile after the first one unwritten.

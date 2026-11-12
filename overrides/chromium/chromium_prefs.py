@@ -22,6 +22,10 @@ import os
 import tempfile
 
 CONFIG = os.path.expanduser("~/.config/chromium")
+# Exit status of a write skipped because the browser is running (EX_TEMPFAIL):
+# nothing was written, so a caller that consumes a record on success -- revert.sh
+# -- must keep it for the re-run the message asks for.
+SKIPPED = 75
 BINARY = "chromium"
 LABEL = "Chromium"
 
@@ -35,6 +39,11 @@ def running():
     That bug refused every write here while Chromium was closed, and it fails
     in the silent direction: the caller is told the setting was skipped for a
     good reason. Resolving /proc/<pid>/exe matches the binary and nothing else.
+
+    Its target ends in " (deleted)" once the file it was started from has been
+    replaced -- a pacman upgrade with the browser open -- and the bare basename
+    test missed exactly that Chromium until 2026-11-12, so a write went ahead
+    behind a live browser that then overwrote it on exit.
     """
     for entry in os.scandir("/proc"):
         if not entry.name.isdigit():
@@ -43,7 +52,7 @@ def running():
             exe = os.readlink(os.path.join("/proc", entry.name, "exe"))
         except OSError:
             continue  # exited between listing and reading, or not ours
-        if os.path.basename(exe) == BINARY:
+        if os.path.basename(exe.removesuffix(" (deleted)")) == BINARY:
             return True
     return False
 
