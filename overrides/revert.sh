@@ -590,8 +590,9 @@ if [[ -s $STATE/previous-flea-handler ]]; then
   rm -f "$STATE/previous-flea-handler" "$STATE/previous-flea-keys"
 fi
 
-# Midi Fighter Twister (apply.sh step 7k, opt-in). The top-left switch goes
-# back to CC Hold over SysEx; the custom firmware stays on the device, since
+# Midi Fighter Twister (apply.sh step 7k, opt-in). Every setting goes back as
+# the step found it, from the dump it kept before its first change; a unit it
+# never changed is left alone. The custom firmware stays on the device, since
 # flashing is deliberate either way -- twister/README.md says how.
 "$HERE/twister/twister.sh" --revert || true
 

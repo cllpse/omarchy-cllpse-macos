@@ -18,7 +18,8 @@
 #   twister.sh rotation on|off [BANK]  the LED colour follows the knob, all 16
 #                           encoders of a bank (default 4)
 #   twister.sh indicators dot|bar|blend|spread [BANK]  the ring's display type, all 16
-#   twister.sh --revert     the switch back to CC Hold; the firmware stays
+#   twister.sh --revert     every setting back as it was before apply.sh first
+#                           changed it (the record status keeps); the firmware stays
 set -euo pipefail
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/lib.sh"
 HERE="$OVERRIDES"
@@ -44,6 +45,14 @@ field_of() { # $1 hex tag  $2 hex field
     | awk -v f="$2" '/^F0 00 01 79 04 00 .. 0[12] /{for(i=11;i<NF;i+=2) if($i==f) print $(i+1)}'
 }
 stamp() { date +%Y-%m-%d-%H%M%S; }
+# A pull-all dump with every setting in it: the global line and both halves of
+# all 64 encoders. A reply that went missing leaves a hole a restore cannot
+# fill, so nothing that overwrites or wipes settings goes ahead on less.
+complete() { # $1 dump file
+  [[ $(grep -c '^F0 00 01 79 02 ' "$1") -eq 1 && $(grep -c '^F0 00 01 79 04 ' "$1") -eq 128 ]]
+}
+# The unit as it was before apply.sh first changed it, for revert.sh.
+PRIOR="$STATE/twister-prior.txt"
 
 cmd=${1:-status}
 case $cmd in
@@ -54,6 +63,19 @@ case $cmd in
     if [[ $fw != "$OURS" ]]; then
       skip "not the custom build: twister.sh build, then twister.sh flash (sudo)"
     else
+      # Before the first change apply.sh makes to this unit, keep every setting
+      # as it is, so revert.sh can put them back. Until 2026-11-12 nothing was
+      # kept, and revert reset bank 4 on any attached Twister, opted in or not.
+      if [[ ! -s $PRIOR && ( $act != 0A || $rot != 01 || $ind != 02 ) ]]; then
+        "$SYSEX" pull-all >"$PRIOR.tmp"
+        if complete "$PRIOR.tmp"; then
+          mv -f "$PRIOR.tmp" "$PRIOR"; skip "kept the Twister's settings as they were, for revert.sh: $PRIOR"
+        else
+          rm -f "$PRIOR.tmp"
+          echo "could not read every setting back from the Twister (a reply went missing) — changed nothing; re-run" >&2
+          exit 1
+        fi
+      fi
       [[ $act == 0A ]] || "$0" switches "$ACTION" 4
       [[ $rot == 01 ]] || "$0" rotation on 4
       [[ $ind == 02 ]] || "$0" indicators blend 4
@@ -84,6 +106,8 @@ case $cmd in
     present || { skip "no Midi Fighter Twister on the sequencer"; exit 1; }
     bak="$STATE/twister-config-$(stamp).txt"
     "$SYSEX" pull-all >"$bak"
+    # The flash wipes EEPROM: never on a backup with a hole in it.
+    complete "$bak" || { echo "the backup is incomplete ($(grep -c '^F0' "$bak") of 129 messages, $bak) — not flashing; re-run" >&2; exit 1; }
     say "settings backed up to $bak ($(grep -c '^F0' "$bak") messages)"
     say "jumping the Twister into its bootloader"
     "$SYSEX" bootloader
@@ -141,7 +165,21 @@ case $cmd in
       || { echo "bank $bank reads back field 25 as: ${got:-nothing} (wanted $v on 16)" >&2; exit 1; }
     ;;
   --revert)
-    if present; then "$0" switches 0 4; "$0" rotation off 4; else skip "no Twister attached — nothing to put back"; fi
+    if ! present; then
+      skip "no Twister attached — nothing to put back"
+    elif [[ -s $PRIOR ]]; then
+      say "Twister: every setting back as it was before apply.sh first changed it"
+      if "$SYSEX" restore "$PRIOR" >/dev/null; then rm -f "$PRIOR"
+      else echo "restoring $PRIOR failed — it stays for a re-run" >&2; exit 1; fi
+    elif [[ $(action_of "$TAG") == 0A ]]; then
+      # Applied before the record existed. What apply sets on bank 4 is
+      # recognisable, and its undo is the stock switch action and no colour
+      # from rotation; the indicator type it was set from is not known.
+      "$0" switches 0 4; "$0" rotation off 4
+      skip "bank 4's indicator type stays as it is — nothing recorded what it was"
+    else
+      skip "bank 4 is not as apply.sh sets it and nothing was recorded — left as it is"
+    fi
     skip "the custom firmware stays; the official hex and how to flash it are in twister/README.md"
     ;;
   *) echo "usage: twister.sh [status|build|flash|backup|restore FILE|set [TAG] [ACTION]|--revert]" >&2; exit 2 ;;

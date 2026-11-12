@@ -300,9 +300,32 @@ pushing them straight back, green sweep included.
 
 ## Revert
 
-`twister.sh --revert` (what `revert.sh` runs) puts all sixteen switches of
-bank 4 back to CC Hold, turns rotation colour off there, and leaves the firmware: flashing is a deliberate act, and the custom build is
-the official 2026-08-24 source plus one switch action nothing else selects.
+The step keeps every setting as the unit had it, in
+`~/.local/state/cllpse-macos/twister-prior.txt`, just before the first change
+it makes. It reads them with `pull-all` and keeps them only if the dump is
+complete: the global line and both halves of all 64 encoders, 129 messages.
+Otherwise it changes nothing.
+
+`twister.sh --revert`, which `revert.sh` runs, replays that file, so the unit
+gets back everything the step changed. That includes the indicator type,
+which the old revert left on "blend".
+
+With no file, the unit was applied before the record existed (2026-11-12). In
+that case, if bank 4's top-left switch reads as the step sets it, the revert
+puts the sixteen switches back to CC Hold and turns rotation colour off. Any
+other unit is left alone. Until that date the revert reset bank 4 on any
+attached Twister, whether the opt-in step had run on it or not.
+
+`twister.sh flash` refuses to flash on an incomplete backup, since the flash
+wipes EEPROM.
+
+`twister-sysex` never pushes an empty global config. The firmware writes
+every global field from a push, starting from zero, so a pull that went
+unanswered used to set the MIDI channel to 0xFF and the brightness to 0.
+
+Either way the firmware stays: flashing is a deliberate act, and the custom
+build is the official 2026-08-24 source plus switch actions nothing else
+selects.
 To go back to a DJTT build, `twister.sh flash` with the official hex copied
 over `build/twister.hex`, or the DJTT utility.
 

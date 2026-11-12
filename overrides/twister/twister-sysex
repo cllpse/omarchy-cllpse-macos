@@ -99,9 +99,25 @@ def push_global_back(s, pairs=None):
     tags the running firmware answers with that `pairs` lacks, or simply what
     it answers with. Every bulk (per-encoder) push raises the LED drivers'
     output-enable line (display_disable) and nothing lowers it but the global
-    push's confirmation animation, so this is how any push sequence must end."""
-    s.send(bytes.fromhex("F000017902 00F7".replace(" ", "")))
-    cur = [m for m in s.recv(1.5) if m[4] == 0x02]
+    push's confirmation animation, so this is how any push sequence must end.
+
+    The firmware writes EVERY global field from a push, starting from zero
+    (sysExCmdPushConfig), so a push must carry them all: with no reply to the
+    pull and no `pairs`, the message would be empty and set the MIDI channel
+    to 0xFF and both brightnesses, the side switches and the sleep and bank
+    animations to 0. Until 2026-11-12 it was sent anyway. The pull is retried
+    once, and without an answer or a full set of `pairs` (restore's, from a
+    dump) nothing is pushed: the unit stays dark until a global push, which a
+    re-run makes, rather than losing its settings."""
+    cur = []
+    for _ in range(2):
+        s.send(bytes.fromhex("F000017902 00F7".replace(" ", "")))
+        cur = [m for m in s.recv(1.5) if m[4] == 0x02]
+        if cur: break
+    if not cur and not pairs:
+        sys.exit("no reply to the global settings pull — pushed nothing, since an empty "
+                 "global push zeroes every global setting; the LEDs stay dark until a "
+                 "global push: re-run, or `twister.sh restore` a backup")
     pairs = list(pairs or [])
     have = {pairs[i] for i in range(0, len(pairs), 2)}
     if cur:
