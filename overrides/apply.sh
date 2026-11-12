@@ -347,9 +347,11 @@ step_btrfs() {
 # extents and can multiply disk usage.
 #
 # fstab is the one file in this script whose corruption stops the machine
-# booting, so: back it up first, rewrite only lines whose FS type field is
-# btrfs, and verify the result with `findmnt --verify` before leaving it in
-# place -- restoring the backup if that fails.
+# booting, so only lines whose FS type field is btrfs are rewritten, and the
+# rewrite is verified before it replaces anything -- lib.sh's
+# fstab_set_btrfs_compress, shared with revert.sh, says how. The first apply
+# also keeps a copy as /etc/fstab.pre-cllpse, for reference only: nothing
+# restores it, since it predates every fstab edit made since.
 if [[ -f /etc/fstab ]] && grep -qE '^[^#]*[[:space:]]btrfs[[:space:]].*compress=zstd' /etc/fstab; then
   # One value across every btrfs line, or nothing is touched: a machine that
   # deliberately mounts subvolumes at different levels is not one to flatten,
@@ -364,18 +366,11 @@ if [[ -f /etc/fstab ]] && grep -qE '^[^#]*[[:space:]]btrfs[[:space:]].*compress=
     record_prior "$STATE/previous-btrfs-compress" "$_btrfs_now" "compress=zstd:1"
     say "Btrfs compression $_btrfs_now -> compress=zstd:1 in /etc/fstab (sudo)"
     [[ -e /etc/fstab.pre-cllpse ]] || sudo cp -a /etc/fstab /etc/fstab.pre-cllpse
-    sudo sed -i -E '/^[^#]*[[:space:]]btrfs[[:space:]]/ s/compress=zstd(:[0-9]+)?/compress=zstd:1/g' /etc/fstab
-    if findmnt --verify --fstab >/dev/null 2>&1; then
-      # Live too, so this does not wait for a reboot. Each btrfs mount is its
-      # own subvol mount and takes the option separately.
-      while read -r _mp; do
-        sudo mount -o remount,compress=zstd:1 "$_mp" 2>/dev/null &&
-          skip "remounted $_mp at zstd:1" ||
-          skip "$_mp needs a reboot to pick up zstd:1"
-      done < <(findmnt -t btrfs -no TARGET)
+    if fstab_set_btrfs_compress compress=zstd:1; then
+      # Live too, so this does not wait for a reboot: once per filesystem.
+      btrfs_remount_compress compress=zstd:1
     else
-      sudo cp -a /etc/fstab.pre-cllpse /etc/fstab
-      skip "findmnt --verify rejected the rewritten /etc/fstab — restored the backup, nothing changed"
+      skip "/etc/fstab left as it was — the rewrite did not verify or install (above)"
     fi
   fi
 fi

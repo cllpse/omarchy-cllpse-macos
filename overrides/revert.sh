@@ -15,7 +15,12 @@ set -uo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-say() { printf '\033[34m▸\033[0m %s\n' "$*"; }
+# lib.sh for say/skip, STATE and the fstab helpers it shares with apply.sh's
+# step 11 -- and for its refusal to run as root, which this script lacked until
+# 2026-11-12: `sudo ./revert.sh` ran the user half against /root, removed the
+# system half for real, and said "Done.".
+# shellcheck source=overrides/lib.sh
+source "$HERE/lib.sh"
 
 # Delete every fenced overrides block from a file, if present. Matches both
 # comment leaders ("#" for shell, "--" for Lua) and an optional ": <suffix>"
@@ -106,8 +111,7 @@ fc-cache -f >/dev/null 2>&1
 # two honest options: put back the font this machine had before apply.sh ran
 # (recorded then, in $STATE/previous-font), or — with nothing recorded — delete
 # the fonts.conf that omarchy-font-set generates and let fontconfig fall back to
-# the packaged default on its own.
-STATE="$HOME/.local/state/cllpse-macos"
+# the packaged default on its own. ($STATE is lib.sh's.)
 if [[ -s $STATE/previous-font ]]; then
   prev_font="$(<"$STATE/previous-font")"
   say "restoring pre-existing font: $prev_font"
@@ -626,7 +630,6 @@ fi
 # backup()'s "nothing was here" markers (lib.sh). Every file they name has been
 # restored or removed above, so the next apply is a first apply again.
 rm -rf "$STATE/no-prior"
-rmdir "$STATE" 2>/dev/null || true
 
 # keyd (apply.sh step 8b). Order matters: drop any LIVE remap first, because a
 # runtime `keyd bind` outlives both this script and the compositor -- it goes
@@ -695,25 +698,14 @@ if [[ -s $STATE/previous-btrfs-compress ]]; then
   prev_compress="$(<"$STATE/previous-btrfs-compress")"
   if [[ $prev_compress =~ ^compress=zstd(:[0-9]+)?$ ]]; then
     say "restoring Btrfs compression in /etc/fstab: $prev_compress (needs sudo)"
-    # apply.sh's backup is the true pre-cllpse fstab, so never overwrite it;
-    # without one, back up the current file under its own name. Either way the
-    # rollback below has to read back the name that was actually written.
-    if [[ -e /etc/fstab.pre-cllpse ]]; then
-      _fstab_backup=/etc/fstab.pre-cllpse
-    else
-      _fstab_backup=/etc/fstab.pre-revert
-      sudo cp -a /etc/fstab "$_fstab_backup"
-    fi
-    sudo sed -i -E "/^[^#]*[[:space:]]btrfs[[:space:]]/ s/compress=zstd(:[0-9]+)?/$prev_compress/g" /etc/fstab
-    if findmnt --verify --fstab >/dev/null 2>&1; then
-      while read -r mp; do
-        sudo mount -o "remount,$prev_compress" "$mp" 2>/dev/null ||
-          say "  $mp needs a reboot to pick up $prev_compress"
-      done < <(findmnt -t btrfs -no TARGET)
+    # Verified before it replaces anything, as on the way in (lib.sh), so there
+    # is no backup to roll back to. /etc/fstab.pre-cllpse stays: it is the
+    # machine's own fstab from before the first apply, kept for reference.
+    if fstab_set_btrfs_compress "$prev_compress"; then
+      btrfs_remount_compress "$prev_compress"
       rm -f "$STATE/previous-btrfs-compress"
     else
-      sudo cp -a "$_fstab_backup" /etc/fstab
-      say "  findmnt --verify rejected the rewritten /etc/fstab — restored the backup"
+      say "  /etc/fstab left as it was — the rewrite did not verify or install (above)"
     fi
   else
     say "recorded Btrfs compression $prev_compress is not a compress=zstd value — left alone"
@@ -779,6 +771,11 @@ if [[ -e $_ct_policy || -e ${_ct_files[0]} || -e ${_ct_files[2]} ]]; then
     chromium --refresh-platform-policy --no-startup-window &>/dev/null || true
   fi
 fi
+
+# $STATE goes last, if nothing is left in it: the Btrfs record above is read
+# after the markers go, and the Chromium theme's signing keys are kept on
+# purpose.
+rmdir "$STATE" 2>/dev/null || true
 
 echo
 say "Done."

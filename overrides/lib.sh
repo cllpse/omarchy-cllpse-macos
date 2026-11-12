@@ -32,10 +32,11 @@ refusing to run as root.
 
   Run it as yourself:
 
-      ./overrides/apply.sh
+      ./overrides/apply.sh        (or ./overrides/revert.sh)
 
   The six steps that need root (keyd, chromium-policy, chromium-theme, ryzen,
-  dsc, btrfs) call sudo themselves and will prompt when they get there.
+  dsc, btrfs) call sudo themselves and will prompt when they get there, and
+  revert.sh does the same for their undo.
 ROOT
   exit 1
 fi
@@ -185,4 +186,61 @@ link_recorded() { # $1 target  $2 link-path
   { if [[ -f $rec ]]; then awk -F'\t' -v l="$2" '$1 != l' "$rec"; fi
     printf '%s\t%s\n' "$2" "$1"; } | sort >"$tmp"
   mv -f "$tmp" "$rec"
+}
+
+# Set every btrfs line's compress=zstd token in /etc/fstab to $1 (sudo), for
+# apply.sh's step 11 and its undo in revert.sh. fstab is the one file here whose
+# corruption stops the machine booting, so the rewrite goes to a temp file, is
+# verified THERE with `findmnt --verify --tab-file`, and is installed only when
+# it has no more errors than the live file: an error the file already had (a
+# disk that is unplugged right now, say) is not this edit's to refuse over. The
+# install is a rename within /etc, so a crash leaves the old file or the new
+# one. Until 2026-11-12 the edit was made in place and, on a failed verify,
+# rolled back to /etc/fstab.pre-cllpse -- the copy from the FIRST apply, so
+# every fstab change made since was silently undone, by a verify that could
+# fail over an error the edit had not made. Returns 1, changing nothing, when
+# the rewrite verifies worse.
+fstab_set_btrfs_compress() { # $1 token: compress=zstd or compress=zstd:N
+  local new rc
+  new=$(mktemp)
+  sed -E "/^[^#]*[[:space:]]btrfs[[:space:]]/ s/compress=zstd(:[0-9]+)?/$1/g" /etc/fstab >"$new"
+  if (( $(_fstab_errors "$new") > $(_fstab_errors /etc/fstab) )); then
+    LC_ALL=C findmnt --verify --tab-file "$new" 2>&1 | sed 's/^/    /' >&2
+    rm -f "$new"
+    return 1
+  fi
+  sudo install -m 644 -o root -g root "$new" /etc/fstab.cllpse-new &&
+    sudo mv -f /etc/fstab.cllpse-new /etc/fstab
+  rc=$?
+  rm -f "$new"
+  return "$rc"
+}
+
+# Parse errors plus errors, from the summary line `findmnt --verify` ends with
+# ("0 parse errors, 0 errors, 2 warnings"). No summary line counts as 999.
+_fstab_errors() { # $1 fstab-format file
+  LC_ALL=C findmnt --verify --tab-file "$1" 2>&1 |
+    awk '/parse errors?, .* errors?, / { n = $1 + $4; found = 1 } END { print found ? n : 999 }'
+}
+
+# Remount each btrfs filesystem /etc/fstab gives a compress= option, once, with
+# $1. Compression belongs to the filesystem, not to the subvolume mount: btrfs(5)
+# takes most options from the first mount of a filesystem and applies them to
+# all of it, so /, /home and /var/log on one disk are one remount, not three --
+# which is what this did until 2026-11-12, and from `findmnt -no TARGET`, whose
+# tree drawing ("├─/home") made every remount but /'s fail.
+btrfs_remount_compress() { # $1 token
+  local mp type rest uuid
+  local -A done_uuid=()
+  while read -r _ mp type rest; do
+    [[ $type == btrfs && $rest == *compress=* ]] || continue
+    uuid=$(findmnt -lno UUID --mountpoint "$mp" 2>/dev/null) || continue
+    [[ -n $uuid && -z ${done_uuid[$uuid]:-} ]] || continue
+    done_uuid[$uuid]=1
+    if sudo mount -o "remount,$1" "$mp" 2>/dev/null; then
+      skip "remounted $mp at ${1#compress=}, for its whole filesystem"
+    else
+      skip "$mp needs a reboot to pick up ${1#compress=}"
+    fi
+  done < <(grep -E '^[^#]*[[:space:]]btrfs[[:space:]]' /etc/fstab)
 }
