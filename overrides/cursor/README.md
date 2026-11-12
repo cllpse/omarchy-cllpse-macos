@@ -285,6 +285,7 @@ prompt, was left out of the repo and kept), and the chrome came out identical
 to Cursor's. Not checked on screen.
 
 `revert.sh` restores an editor's `settings.json` only if the step reached it
-(a backup, a no-prior marker, or its hook link), because `restore` removes a
-file it has no backup of, and VS Code on a machine that only ran `cursor` has
-a settings file of its own.
+(a backup or a no-prior marker): VS Code on a machine that only ran `cursor`
+has a settings file of its own. `restore` would leave that file alone anyway,
+since it removes only a file apply.sh recorded writing; the hook link is not
+counted, because the post-update repair hook relinked it regardless.

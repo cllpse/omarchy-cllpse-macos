@@ -62,10 +62,18 @@ strip_fenced() { # $1 target
   say "cleaned overrides block from $1"
 }
 
-# Restore a .pre-cllpse backup, else remove the file.
+# Put back what lib.sh's backup() kept: the .pre-cllpse backup if there is one,
+# else remove the file if backup() left a no-prior marker for it (nothing was
+# there, so the file is apply.sh's own). With neither, apply.sh never wrote it
+# -- the step skipped it because the tool was not installed yet, and the tool
+# or the user wrote it later -- so it is left alone. This removed every file
+# without a backup until 2026-11-12 (found in review): lazydocker installed
+# after an apply that skipped it would have lost its own config here.
 restore() { # $1 target
   if [[ -e $1.pre-cllpse ]]; then mv -f "$1.pre-cllpse" "$1"; say "restored $1"
-  elif [[ -e $1 ]]; then rm -f "$1"; say "removed $1"; fi
+  elif [[ -e $STATE/no-prior$1 ]]; then
+    if [[ -e $1 ]]; then rm -f "$1"; say "removed $1"; fi
+  elif [[ -e $1 ]]; then say "left $1 alone — apply.sh has no record of writing it"; fi
 }
 
 say "Removing theme symlinks"
@@ -147,12 +155,12 @@ done
 # app derives its own desktop entry from. Nor are figma/figma.sh's two
 # launcher-common.sh patches (the argv cap and the UI scale): they live inside
 # the app directory, and reinstalling Figma without figma.sh is their undo, since
-# an extraction replaces the whole tree. restore() puts back a
-# .pre-cllpse backup if one exists, and otherwise removes the file — which is
-# the honest undo here: the AppImage re-creates it on its next launch, with
-# upstream's Name=Figma and StartupWMClass=Figma. Removing it means Figma has no
-# launcher entry until then, which is the same state a machine that never ran
-# apply.sh and never launched Figma is in.
+# an extraction replaces the whole tree. restore() puts back a .pre-cllpse
+# backup if one exists, and otherwise removes the file apply.sh wrote (its
+# no-prior marker) — which is the honest undo here: the AppImage re-creates it
+# on its next launch, with upstream's Name=Figma and StartupWMClass=Figma.
+# Removing it means Figma has no launcher entry until then, which is the same
+# state a machine that never ran apply.sh and never launched Figma is in.
 restore ~/.local/share/applications/figma-desktop-appimage.desktop
 # T3 Code's corrected entry (applications/README.md (3)): ours whole, derived
 # from the package's, so removing it hands the package's back.
@@ -249,18 +257,20 @@ restore ~/.config/starship.toml
 # Cursor and VS Code, from the one table cursor.sh and the hook read too. The
 # chrome lives in settings.json, which `restore` puts back wholesale.
 #
-# Only for an editor apply.sh reached: restore() removes a file it has no
-# backup of, and an editor whose step never ran -- VS Code on a machine that
-# only ever ran `cursor` -- has a settings.json of its own. Reached means a
-# backup, a no-prior marker, or the hook link, which every run of the step
-# since the hook existed has left, including runs from before the markers.
+# Only for an editor apply.sh reached, meaning a backup or a no-prior marker:
+# an editor whose step never ran -- VS Code on a machine that only ever ran
+# `cursor` -- has a settings.json of its own. restore() would leave that file
+# alone anyway; the gate only keeps it from saying so for an editor never
+# touched. The hook link does not count as reached: the post-update repair
+# hook relinked every hook whether or not its step had run, so a link was never
+# proof of one.
 # shellcheck source=overrides/cursor/editors.sh
 source "$HERE/cursor/editors.sh"
 for _ed in "${EDITORS[@]}"; do
   editor_spec "$_ed"
   _settings="$EDITOR_USER/settings.json"
   _link=~/.config/omarchy/hooks/theme-set.d/$EDITOR_HOOK
-  if [[ -e $_settings.pre-cllpse || -e $STATE/no-prior$_settings || -L $_link ]]; then
+  if [[ -e $_settings.pre-cllpse || -e $STATE/no-prior$_settings ]]; then
     restore "$_settings"
   fi
   if [[ -L $_link ]]; then
@@ -334,8 +344,8 @@ say "Removing T3 Code theme template"
 [[ -L ~/.config/omarchy/themed/t3code.json.tpl ]] && rm -f ~/.config/omarchy/themed/t3code.json.tpl
 # theme.toml is ours whole, so it goes. config.toml is the USER's file -- the
 # hook rewrites its [ui] theme line and config-prefs.py sets nine preference
-# keys in it -- so restore a backup if apply.sh made one, but never delete it
-# the way restore() would when none exists.
+# keys in it -- so restore a backup if apply.sh made one, but never delete it,
+# as restore() would on a no-prior marker.
 rm -f ~/.config/ytm-player/theme.toml
 rm -f ~/.local/bin/cllpse-ytm-signin
 if [[ -e ~/.config/ytm-player/config.toml.pre-cllpse ]]; then
