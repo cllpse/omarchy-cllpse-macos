@@ -49,16 +49,37 @@ else
   (( _dsc_changed )) && sudo systemctl daemon-reload
 
 # See README.md (2)
-  sudo systemctl enable cllpse-dsc.service >/dev/null 2>&1 || true
-  say "setting it now — the TV blanks for a moment while the link re-modesets"
-  sudo systemctl restart cllpse-dsc.service
-  for _i in $(seq 20); do
-    systemctl is-active --quiet cllpse-dsc.service || break
-    sleep 1
-  done
-  if systemctl is-active --quiet cllpse-dsc.service; then
-    skip "still waiting for a mode the rate fits (4K100/4K120); it applies itself once there"
+  # Only under a mode the forced rate carries. The unit sets the rate at boot,
+  # at the console's 4K60, before Hyprland picks its mode -- so with 4K144 or
+  # 4K165 saved, Hyprland's own modeset is then rejected outright. That is why
+  # a 165 setup needs the unit disabled, the state here since 2026-10-24, and
+  # until 2026-11-12 this step enabled it regardless. The mode is what Hyprland
+  # runs now (the saved one, short of a manual change); with no answer from
+  # Hyprland, over ssh say, nothing is enabled.
+  _hz=$(hyprctl monitors -j 2>/dev/null |
+        jq -r --arg n "${_dsc_tv#*-}" '.[] | select(.name == $n) | .refreshRate' 2>/dev/null || true)
+  if [[ -z $_hz ]] || awk -v h="$_hz" 'BEGIN { exit !(h > 120.5) }'; then
+    if systemctl is-enabled --quiet cllpse-dsc.service 2>/dev/null; then
+      sudo systemctl disable --now cllpse-dsc.service >/dev/null 2>&1 || true
+      skip "disabled cllpse-dsc.service"
+    fi
+    if [[ -z $_hz ]]; then
+      skip "boot unit installed, not enabled — Hyprland did not say what mode ${_dsc_tv#*-} runs; re-run this step from the desktop"
+    else
+      skip "boot unit installed, not enabled — ${_dsc_tv#*-} runs at ${_hz%%.*} Hz, and 20 bpp fits 4K100/4K120 only (README (2))"
+    fi
   else
-    sudo /usr/local/bin/cllpse-dsc-bpp status | while IFS= read -r _l; do skip "$_l"; done
+    sudo systemctl enable cllpse-dsc.service >/dev/null 2>&1 || true
+    say "setting it now — the TV blanks for a moment while the link re-modesets"
+    sudo systemctl restart cllpse-dsc.service
+    for _i in $(seq 20); do
+      systemctl is-active --quiet cllpse-dsc.service || break
+      sleep 1
+    done
+    if systemctl is-active --quiet cllpse-dsc.service; then
+      skip "still waiting for a mode the rate fits (4K100/4K120); it applies itself once there"
+    else
+      sudo /usr/local/bin/cllpse-dsc-bpp status | while IFS= read -r _l; do skip "$_l"; done
+    fi
   fi
 fi

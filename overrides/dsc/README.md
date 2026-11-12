@@ -5,7 +5,7 @@ Forces the compression on the Samsung TV's DisplayPort link from amdgpu's 12 bpp
 unit sets again on every boot. Hardware-gated, opt-in, and needs sudo.
 
 ```bash
-./overrides/apply.sh dsc            # install, enable, apply now (sudo)
+./overrides/apply.sh dsc            # install; enable + apply now at 4K100/120 only (sudo)
 sudo cllpse-dsc-bpp status          # what the GPU is sending
 sudo cllpse-dsc-bpp off             # amdgpu's own 12 bpp, until the next boot
 sudo cllpse-dsc-bpp on              # the forced rate again
@@ -82,7 +82,12 @@ amdgpu would reject it, and the helper would keep polling every 3 seconds for
 a mode it fits. Read from the boot path, not seen across a reboot. The TV runs
 at 165 from 2026-10-24, so the unit is off there: `sudo cllpse-dsc-bpp off`,
 `sudo systemctl disable cllpse-dsc.service` (`enable` and `on` for 120 again).
-`apply.sh dsc` enables it again, so leave it out while 165 is saved.
+`apply.sh dsc` enforces this itself since 2026-11-12. It installs the files,
+but enables the unit only when the TV runs at a mode the rate fits (Hyprland's
+refresh rate for it, 120 or under). Otherwise it disables the unit if it finds
+it enabled, and says why. With no answer from Hyprland (run over ssh), nothing
+is enabled. Before that date it enabled the unit regardless, so running it at
+165 recreated the failure above.
 
 **`echo` cannot write `dsc_disable_passthrough`.** Its handler returns 0 bytes
 written instead of the count, so a shell's `echo 1 >` retries forever, as a
