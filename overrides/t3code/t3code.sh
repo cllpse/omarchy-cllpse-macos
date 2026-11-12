@@ -12,7 +12,7 @@ HERE="$OVERRIDES"
 if command -v t3code >/dev/null 2>&1; then
   say "T3 Code -> ~/.config/omarchy/themed/t3code.json.tpl (every colour from the theme)"
   mkdir -p ~/.config/omarchy/themed
-  ln -sfn "$HERE/themed/t3code.json.tpl" ~/.config/omarchy/themed/t3code.json.tpl
+  link_recorded "$HERE/themed/t3code.json.tpl" ~/.config/omarchy/themed/t3code.json.tpl
   # Ours is every line of Omarchy's template plus the 32 tokens it leaves out,
   # and it shadows Omarchy's whole: a line Omarchy adds or changes later would
   # never reach T3 Code. Blank lines are dropped on both sides, since an empty

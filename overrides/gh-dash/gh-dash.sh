@@ -14,7 +14,7 @@ _ghdash_dir="${XDG_DATA_HOME:-$HOME/.local/share}/gh/extensions/gh-dash"
 if [[ -d $_ghdash_dir ]]; then
   say "gh-dash -> ~/.config/omarchy/hooks/theme-set.d/gh-dash-colors.sh"
   mkdir -p ~/.config/omarchy/hooks/theme-set.d
-  ln -sfn "$HERE/hooks/theme-set.d/gh-dash-colors.sh" ~/.config/omarchy/hooks/theme-set.d/gh-dash-colors.sh
+  link_recorded "$HERE/hooks/theme-set.d/gh-dash-colors.sh" ~/.config/omarchy/hooks/theme-set.d/gh-dash-colors.sh
   backup "${XDG_CONFIG_HOME:-$HOME/.config}/gh-dash/config.yml"
   "$HERE/hooks/theme-set.d/gh-dash-colors.sh" || skip "gh-dash-colors.sh produced nothing this run — left config.yml untouched"
 else

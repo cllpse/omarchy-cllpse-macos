@@ -138,6 +138,6 @@ fi
 
 # The hook, then the current theme's mode, now.
 mkdir -p ~/.config/omarchy/hooks/theme-set.d
-ln -sfn "$HERE/hooks/theme-set.d/chromium-theme.sh" ~/.config/omarchy/hooks/theme-set.d/chromium-theme.sh
+link_recorded "$HERE/hooks/theme-set.d/chromium-theme.sh" ~/.config/omarchy/hooks/theme-set.d/chromium-theme.sh
 "$HERE/hooks/theme-set.d/chromium-theme.sh" ||
   skip "chromium-theme.sh could not apply the current mode"

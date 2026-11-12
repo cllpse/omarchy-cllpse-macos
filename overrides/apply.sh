@@ -127,8 +127,8 @@ done
 
 say "Linking themes into ~/.config/omarchy/themes/"
 mkdir -p ~/.config/omarchy/themes
-ln -sfn "$REPO/omarchy-cllpse-theme-dark"  ~/.config/omarchy/themes/omarchy-cllpse-theme-dark
-ln -sfn "$REPO/omarchy-cllpse-theme-light" ~/.config/omarchy/themes/omarchy-cllpse-theme-light
+link_recorded "$REPO/omarchy-cllpse-theme-dark"  ~/.config/omarchy/themes/omarchy-cllpse-theme-dark
+link_recorded "$REPO/omarchy-cllpse-theme-light" ~/.config/omarchy/themes/omarchy-cllpse-theme-light
 
 say "Linking the window-switcher plugin into ~/.config/omarchy/plugins/"
 mkdir -p ~/.config/omarchy/plugins
@@ -154,7 +154,7 @@ if [[ ! -f "$REPO/omarchy-cllpse-plugin-switcher/manifest.json" ]]; then
   printf '  %s\n' "Run: git -C \"$REPO\" submodule update --init --recursive" >&2
   exit 1
 fi
-ln -sfn "$REPO/omarchy-cllpse-plugin-switcher" ~/.config/omarchy/plugins/cllpse.window-switcher
+link_recorded "$REPO/omarchy-cllpse-plugin-switcher" ~/.config/omarchy/plugins/cllpse.window-switcher
 
 say "Linking the supermenu plugin into ~/.config/omarchy/plugins/"
 # A submodule too (github.com/cllpse/omarchy-cllpse-plugin-supermenu), refused
@@ -167,7 +167,7 @@ if [[ ! -f "$REPO/omarchy-cllpse-plugin-supermenu/manifest.json" ]]; then
   printf '  %s\n' "Run: git -C \"$REPO\" submodule update --init --recursive" >&2
   exit 1
 fi
-ln -sfn "$REPO/omarchy-cllpse-plugin-supermenu" ~/.config/omarchy/plugins/cllpse.supermenu
+link_recorded "$REPO/omarchy-cllpse-plugin-supermenu" ~/.config/omarchy/plugins/cllpse.supermenu
 
 
 }

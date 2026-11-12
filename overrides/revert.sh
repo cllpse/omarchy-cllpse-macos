@@ -612,6 +612,17 @@ if [[ -s $STATE/previous-pi-routing && -s $pi_settings ]] && command -v jq >/dev
   rm -f "$_pi"
 fi
 
+# Every link a step recorded (lib.sh's link_recorded), so one this script does
+# not name above still goes: a link still pointing at its recorded target is
+# removed, one re-pointed since is left alone. Then the record itself, which the
+# post-update repair hook would otherwise use to put them all back.
+if [[ -f $STATE/links ]]; then
+  while IFS=$'\t' read -r _l _t; do
+    if [[ -L $_l && $(readlink "$_l") == "$_t" ]]; then rm -f "$_l"; say "removed $_l"; fi
+  done <"$STATE/links"
+  rm -f "$STATE/links"
+fi
+
 # backup()'s "nothing was here" markers (lib.sh). Every file they name has been
 # restored or removed above, so the next apply is a first apply again.
 rm -rf "$STATE/no-prior"

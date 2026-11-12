@@ -11,7 +11,7 @@ HERE="$OVERRIDES"
 
 # See README.md
 mkdir -p ~/.config/omarchy/hooks/theme-set.d
-ln -sfn "$HERE/hooks/theme-set.d/app-icons.sh" ~/.config/omarchy/hooks/theme-set.d/app-icons.sh
+link_recorded "$HERE/hooks/theme-set.d/app-icons.sh" ~/.config/omarchy/hooks/theme-set.d/app-icons.sh
 if [[ -d "$HERE/icons/icons" ]]; then
   _n=$(find "$HERE/icons/icons" -maxdepth 1 \( -name '*.svg' -o -name '*.png' \) | wc -l)
   # Counted, not written down: the verbatim half grows, and a hardcoded figure

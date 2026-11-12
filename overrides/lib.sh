@@ -5,9 +5,11 @@
 # (`overrides/cursor/cursor.sh`) as well as from apply.sh, which sources this
 # once and then calls them in order. Sourcing twice is harmless.
 #
-# What a caller gets: OVERRIDES, REPO, MARK, and say/skip/backup/sync_fenced.
-# A script that needs its OWN directory computes it itself -- $HERE here is
-# this file's directory, which is overrides/, not the caller's.
+# What a caller gets: OVERRIDES, REPO, MARK, STATE, and say/skip/backup/
+# fenced_body/sync_fenced/record_prior/link_recorded. The per-folder scripts set
+# HERE="$OVERRIDES" -- overrides/, not their own folder -- so their paths read
+# as they did when all of this lived in apply.sh; one that needs its OWN
+# directory computes it itself.
 
 [[ -n ${_CLLPSE_LIB_LOADED:-} ]] && return 0
 _CLLPSE_LIB_LOADED=1
@@ -158,4 +160,29 @@ record_prior() {
   [[ -z $2 || $2 == "$3" ]] && return 0         # nothing to record, or it's ours
   printf '%s\n' "$2" >"$1"
   skip "recorded pre-existing $(basename "$1"): $2"
+}
+
+# Symlink $2 -> $1 inside one of Omarchy's own directories (~/.config/omarchy/
+# hooks, themed, themes, plugins) and record the pair in $STATE/links, one
+# "link<TAB>target" line each. The post-update repair hook puts back exactly
+# what is recorded, so an update that repopulates one of those directories
+# cannot take a link away, and a step that never ran on this machine never
+# gets one. Until 2026-11-12 the repair hook relinked every hook it knew of
+# whether or not its step had run, so an update could switch on a hook
+# (starship's, Cursor's) that then rewrote a config no backup had been taken
+# of. A real directory at $2 is refused rather than linked into: `ln -sfn`
+# onto one creates the link INSIDE it and reports success -- what a plugin
+# installed from the marketplace under the same id would get.
+link_recorded() { # $1 target  $2 link-path
+  if [[ -d $2 && ! -L $2 ]]; then
+    printf 'error: %s is a real directory — not linking %s into it; move it aside and re-run\n' "$2" "$1" >&2
+    return 1
+  fi
+  mkdir -p "$(dirname "$2")"
+  ln -sfn "$1" "$2"
+  local rec="$STATE/links" tmp
+  tmp=$(mktemp "$rec.XXXXXX")
+  { if [[ -f $rec ]]; then awk -F'\t' -v l="$2" '$1 != l' "$rec"; fi
+    printf '%s\t%s\n' "$2" "$1"; } | sort >"$tmp"
+  mv -f "$tmp" "$rec"
 }

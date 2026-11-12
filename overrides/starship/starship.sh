@@ -12,6 +12,6 @@ HERE="$OVERRIDES"
 # See README.md
 say "starship -> ~/.config/omarchy/hooks/theme-set.d/starship-colors.sh"
 mkdir -p ~/.config/omarchy/hooks/theme-set.d
-ln -sfn "$HERE/hooks/theme-set.d/starship-colors.sh" ~/.config/omarchy/hooks/theme-set.d/starship-colors.sh
+link_recorded "$HERE/hooks/theme-set.d/starship-colors.sh" ~/.config/omarchy/hooks/theme-set.d/starship-colors.sh
 backup ~/.config/starship.toml
 "$HERE/hooks/theme-set.d/starship-colors.sh" || skip "starship-colors.sh produced nothing this run — left ~/.config/starship.toml untouched"

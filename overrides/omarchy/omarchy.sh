@@ -94,7 +94,7 @@ fi
 if [[ $bar_only == false ]]; then
   say "bar layout -> ~/.config/omarchy/hooks/post-boot.d/cllpse-bar-layout.sh"
   mkdir -p ~/.config/omarchy/hooks/post-boot.d
-  ln -sfn "$HERE/hooks/post-boot.d/cllpse-bar-layout.sh" \
+  link_recorded "$HERE/hooks/post-boot.d/cllpse-bar-layout.sh" \
     ~/.config/omarchy/hooks/post-boot.d/cllpse-bar-layout.sh
 fi
 

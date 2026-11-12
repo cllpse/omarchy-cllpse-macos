@@ -13,8 +13,8 @@ HERE="$OVERRIDES"
 if command -v ytm >/dev/null 2>&1; then
   say "ytm-player -> ~/.config/omarchy/themed/ + theme-set.d/ytm-player.sh"
   mkdir -p ~/.config/omarchy/themed ~/.config/omarchy/hooks/theme-set.d ~/.config/ytm-player
-  ln -sfn "$HERE/themed/ytm-player.toml.tpl" ~/.config/omarchy/themed/ytm-player.toml.tpl
-  ln -sfn "$HERE/hooks/theme-set.d/ytm-player.sh" ~/.config/omarchy/hooks/theme-set.d/ytm-player.sh
+  link_recorded "$HERE/themed/ytm-player.toml.tpl" ~/.config/omarchy/themed/ytm-player.toml.tpl
+  link_recorded "$HERE/hooks/theme-set.d/ytm-player.sh" ~/.config/omarchy/hooks/theme-set.d/ytm-player.sh
   backup ~/.config/ytm-player/config.toml
   "$HERE/hooks/theme-set.d/ytm-player.sh" || skip "ytm-player hook produced nothing this run — step 8's theme-set renders it"
 

@@ -23,6 +23,6 @@ fi
 if command -v yazi >/dev/null 2>&1; then
   say "yazi previewer -> ~/.config/omarchy/hooks/theme-set.d/yazi-syntax.sh"
   mkdir -p ~/.config/omarchy/hooks/theme-set.d ~/.config/yazi
-  ln -sfn "$HERE/hooks/theme-set.d/yazi-syntax.sh" ~/.config/omarchy/hooks/theme-set.d/yazi-syntax.sh
+  link_recorded "$HERE/hooks/theme-set.d/yazi-syntax.sh" ~/.config/omarchy/hooks/theme-set.d/yazi-syntax.sh
   "$HERE/hooks/theme-set.d/yazi-syntax.sh" || skip "yazi-syntax.sh produced nothing this run — left the .tmTheme untouched"
 fi

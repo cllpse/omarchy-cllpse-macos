@@ -2,21 +2,27 @@
 # Re-establish the links this repo puts inside Omarchy-owned directories, after
 # an `omarchy update`.
 #
-# omarchy-update runs `omarchy-hook post-update` (omarchy-update:49), so this
+# omarchy-update runs `omarchy-hook post-update` (omarchy-update:121), so this
 # fires once per update with no scheduling of our own.
 #
 # What it is defending against: everything apply.sh installs lives in one of two
 # places. Files under ~/.icons/, ~/.local/ and ~/.config/hypr/ are ours alone and
 # no Omarchy command touches them. But the *symlinks* live in directories Omarchy
-# ships and manages -- ~/.config/omarchy/{hooks,themes,plugins}/ -- and Omarchy
-# ships its own content into those (config/omarchy/hooks/theme-set.d/ carries
-# .sample files, for instance). A refresh, a migration, or a future install step
-# that repopulates one of those directories would take our symlink with it, and
-# nothing would report the loss: the icons would just quietly revert to vendor
-# logos on the next theme change.
+# ships and manages -- ~/.config/omarchy/{hooks,themed,themes,plugins}/ -- and
+# Omarchy ships its own content into those (config/omarchy/hooks/theme-set.d/
+# carries .sample files, for instance). A refresh, a migration, or a future
+# install step that repopulates one of those directories would take our symlink
+# with it, and nothing would report the loss: the icons would just quietly
+# revert to vendor logos on the next theme change.
 #
-# Relinking is idempotent and costs nothing, so it runs unconditionally rather
-# than trying to detect damage.
+# What it puts back is what the steps RECORDED, not a list kept here: every
+# link into those directories goes through lib.sh's link_recorded, which notes
+# it in ~/.local/state/cllpse-macos/links. Until 2026-11-12 this hook linked a
+# fixed list of fifteen unconditionally, which was wrong both ways. It switched
+# on hooks whose step had never run here -- starship's or Cursor's, which then
+# rewrote a config no backup had been taken of, and a Cursor link revert.sh
+# took as proof the step ran -- and it missed two links the steps had added
+# since (VS Code's chrome hook, T3 Code's template).
 #
 # Deliberately NOT rewritten here: ~/.config/omarchy/shell.json (the plugins[]
 # entry, bar.transparent, disabledPlugins). That file is machine-level, and
@@ -37,35 +43,39 @@ set -euo pipefail
 HERE="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"   # overrides/hooks/post-update.d
 OVERRIDES="$(cd "$HERE/../.." && pwd)"                                   # overrides/
 REPO="$(cd "$OVERRIDES/.." && pwd)"
+STATE="$HOME/.local/state/cllpse-macos"
+REC="$STATE/links"
 
-link() { # $1 target  $2 link-path
-  [[ -e $1 ]] || return 0
-  mkdir -p "$(dirname "$2")"
-  ln -sfn "$1" "$2"
-}
+# A machine applied before the record existed has its links and no record, so
+# every symlink in Omarchy's directories that points into this repo is added
+# first: nothing but a step links into the repo, so what is there now is what
+# the steps installed. Merged by link path, the live target winning.
+mkdir -p "$STATE"
+tmp=$(mktemp "$REC.XXXXXX")
+{
+  if [[ -f $REC ]]; then cat "$REC"; fi
+  for dir in hooks/theme-set.d hooks/post-boot.d hooks/post-update.d themed themes plugins; do
+    for l in "$HOME/.config/omarchy/$dir"/*; do
+      if [[ -L $l && $(readlink "$l") == "$REPO"/* ]]; then
+        printf '%s\t%s\n' "$l" "$(readlink "$l")"
+      fi
+    done
+  done
+} | awk -F'\t' 'NF == 2 { target[$1] = $2 } END { for (l in target) print l "\t" target[l] }' | sort >"$tmp"
+mv -f "$tmp" "$REC"
 
-link "$OVERRIDES/hooks/theme-set.d/app-icons.sh"        "$HOME/.config/omarchy/hooks/theme-set.d/app-icons.sh"
-link "$OVERRIDES/hooks/theme-set.d/starship-colors.sh"  "$HOME/.config/omarchy/hooks/theme-set.d/starship-colors.sh"
-link "$OVERRIDES/hooks/theme-set.d/hunk-colors.sh"      "$HOME/.config/omarchy/hooks/theme-set.d/hunk-colors.sh"
-link "$OVERRIDES/hooks/theme-set.d/yazi-syntax.sh"      "$HOME/.config/omarchy/hooks/theme-set.d/yazi-syntax.sh"
-link "$OVERRIDES/hooks/theme-set.d/cursor-chrome.sh"    "$HOME/.config/omarchy/hooks/theme-set.d/cursor-chrome.sh"
-link "$OVERRIDES/hooks/theme-set.d/gh-dash-colors.sh"   "$HOME/.config/omarchy/hooks/theme-set.d/gh-dash-colors.sh"
-link "$OVERRIDES/hooks/theme-set.d/ytm-player.sh"       "$HOME/.config/omarchy/hooks/theme-set.d/ytm-player.sh"
-link "$OVERRIDES/hooks/theme-set.d/chromium-theme.sh"   "$HOME/.config/omarchy/hooks/theme-set.d/chromium-theme.sh"
-# ytm's hook renders this template, which lives in Omarchy's themed/ directory
-# -- also Omarchy's territory, so it is exposed to the same repopulation.
-link "$OVERRIDES/themed/ytm-player.toml.tpl"            "$HOME/.config/omarchy/themed/ytm-player.toml.tpl"
-link "$OVERRIDES/hooks/post-boot.d/cllpse-bar-layout.sh" \
-     "$HOME/.config/omarchy/hooks/post-boot.d/cllpse-bar-layout.sh"
-link "$OVERRIDES/hooks/post-update.d/cllpse-macos-repair.sh" \
-     "$HOME/.config/omarchy/hooks/post-update.d/cllpse-macos-repair.sh"
-link "$REPO/omarchy-cllpse-theme-dark"  "$HOME/.config/omarchy/themes/omarchy-cllpse-theme-dark"
-link "$REPO/omarchy-cllpse-theme-light" "$HOME/.config/omarchy/themes/omarchy-cllpse-theme-light"
-link "$REPO/omarchy-cllpse-plugin-switcher"                          "$HOME/.config/omarchy/plugins/cllpse.window-switcher"
-# Missing until 2026-10-09, from the day the supermenu was added (2d68e06): an
-# update that repopulated plugins/ would have dropped it, and SUPER+SPACE with it.
-link "$REPO/omarchy-cllpse-plugin-supermenu"                         "$HOME/.config/omarchy/plugins/cllpse.supermenu"
-
-# An update can also land a new Omarchy whose icons differ, so re-sync rather
-# than assuming ~/.icons/ is still current. Cheap: no ImageMagick for the SVGs.
-[[ -x $OVERRIDES/hooks/theme-set.d/app-icons.sh ]] && "$OVERRIDES/hooks/theme-set.d/app-icons.sh" || true
+# Put back what is missing, and only that. A link that is there, pointing
+# anywhere, is left alone: one re-pointed by hand is a decision, and a real file
+# or directory in its place is not ours to replace. A target the repo no longer
+# has is skipped.
+#
+# No icon re-sync after this any more: app-icons.sh reads only the repo's marks
+# and the theme's palette, neither of which an update changes, and the shell
+# restart it ends with would land in the middle of the update.
+while IFS=$'\t' read -r link target; do
+  [[ -e $target ]] || continue
+  [[ -e $link || -L $link ]] && continue
+  mkdir -p "$(dirname "$link")"
+  ln -s "$target" "$link"
+  echo "cllpse-macos: relinked $link"
+done <"$REC"

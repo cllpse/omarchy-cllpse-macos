@@ -13,7 +13,7 @@ HERE="$OVERRIDES"
 if command -v hunk >/dev/null 2>&1; then
   say "hunk -> ~/.config/omarchy/hooks/theme-set.d/hunk-colors.sh"
   mkdir -p ~/.config/omarchy/hooks/theme-set.d ~/.config/hunk
-  ln -sfn "$HERE/hooks/theme-set.d/hunk-colors.sh" ~/.config/omarchy/hooks/theme-set.d/hunk-colors.sh
+  link_recorded "$HERE/hooks/theme-set.d/hunk-colors.sh" ~/.config/omarchy/hooks/theme-set.d/hunk-colors.sh
   backup ~/.config/hunk/config.toml
   "$HERE/hooks/theme-set.d/hunk-colors.sh" || skip "hunk-colors.sh produced nothing this run — left ~/.config/hunk/config.toml untouched"
 else

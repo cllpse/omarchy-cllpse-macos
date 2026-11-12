@@ -62,7 +62,7 @@ if [[ -d $EDITOR_USER ]]; then
   _hook=~/.config/omarchy/hooks/theme-set.d/$EDITOR_HOOK
   say "$EDITOR_NAME chrome -> $_hook"
   mkdir -p "${_hook%/*}"
-  ln -sfn "$HERE/hooks/theme-set.d/cursor-chrome.sh" "$_hook"
+  link_recorded "$HERE/hooks/theme-set.d/cursor-chrome.sh" "$_hook"
   "$_hook" || skip "$EDITOR_HOOK produced nothing this run"
 fi
 

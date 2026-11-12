@@ -12,6 +12,6 @@ HERE="$OVERRIDES"
 # See README.md
 say "post-update repair -> ~/.config/omarchy/hooks/post-update.d/cllpse-macos-repair.sh"
 mkdir -p ~/.config/omarchy/hooks/post-update.d
-ln -sfn "$HERE/hooks/post-update.d/cllpse-macos-repair.sh" \
+link_recorded "$HERE/hooks/post-update.d/cllpse-macos-repair.sh" \
   ~/.config/omarchy/hooks/post-update.d/cllpse-macos-repair.sh
 
