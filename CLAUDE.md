@@ -322,7 +322,9 @@ lists faces a process still reads from a replaced file.
 ### `sed` range matching on `.lua` files
 
 GNU sed's range address re-arms after each closing match, so one pass removes
-all fenced blocks, not just the first.
+all fenced blocks, not just the first. A range whose closing match never comes
+runs to the end of the file, so revert's `strip_fenced` now parses the fence in
+awk and refuses a malformed one, as `sync_fenced` does.
 
 ### Hyprland `hl.dsp` takes keyword args
 

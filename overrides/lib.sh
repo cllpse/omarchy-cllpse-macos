@@ -91,26 +91,38 @@ sync_fenced() { # $1 target  $2 snippet-file  $3 marker-suffix
   local open="$c >>> $mark >>>" close="$c <<< $mark <<<"
   [[ -e $1 ]] || : >"$1"
 
-  # Match the open marker as a WHOLE LINE, not $mark as a substring. $mark for a
-  # plain block ("cllpse-macos overrides") is a prefix of every suffixed one
-  # ("cllpse-macos overrides: keybinds"), so a substring test says "the block is
-  # already here" when only a SUFFIXED block is. The awk rewrite below then finds
-  # no line equal to $open, passes the file through unchanged, and — the output
-  # being non-empty — reports success. Net effect: the block is silently never
-  # installed. bindings.lua carries six blocks, so it is the file this reaches.
-  # The current call order (plain before suffixed) hides it on a fresh machine;
-  # deleting the plain block by hand and re-running is enough to surface it.
-  #
-  # -e is REQUIRED, not stylistic: $open for a .lua target starts with "--",
-  # which grep parses as end-of-options (or as a bad option) rather than as a
-  # pattern, and the test then never matches. That failure appends a duplicate
-  # block on every run instead of updating in place — and it lands only on .lua
-  # files, i.e. exactly the ones this guard exists for. The old substring test
-  # dodged it by accident: $mark carries no leading dash.
-  if ! grep -qxF -e "$open" "$1" 2>/dev/null; then
+  # Where the markers are, matched as WHOLE LINES, not $mark as a substring.
+  # $mark for a plain block ("cllpse-macos overrides") is a prefix of every
+  # suffixed one ("cllpse-macos overrides: keybinds"), so a substring test says
+  # "the block is already here" when only a SUFFIXED block is, and the block is
+  # silently never installed. bindings.lua carries six blocks, so it is the file
+  # this reaches. awk compares strings; this used to be `grep -qxF -e`, where
+  # the -e was required because a .lua marker starts with "--", which grep reads
+  # as an option -- the test then never matched and a duplicate block was
+  # appended on every run, to exactly the .lua files.
+  local n_open n_close at_open at_close
+  read -r n_open n_close at_open at_close < <(awk -v openm="$open" -v closem="$close" '
+    $0 == openm  { o++; if (!fo) fo = NR }
+    $0 == closem { c++; if (!fc) fc = NR }
+    END { print o + 0, c + 0, fo + 0, fc + 0 }' "$1")
+
+  if (( n_open == 0 && n_close == 0 )); then
     { printf '\n%s\n' "$open"; cat "$2"; printf '%s\n' "$close"; } >>"$1"
     say "appended overrides block to $1"
     return
+  fi
+
+  # Anything but one open line followed by one close line is a fence edited by
+  # hand, and the rewrite below cannot be trusted with it. With the close line
+  # gone (or above the open one) it prints nothing after the open line, so every
+  # line below -- in bindings.lua, every later block and bind -- is dropped, and
+  # the result, being non-empty, passes the empty-file guard. Two copies of a
+  # block are both rewritten on every run and never collapse. Found in review
+  # 2026-11-12, not on a machine. Refuse and say where; the caller stops.
+  if (( n_open != 1 || n_close != 1 || at_close < at_open )); then
+    printf 'error: %s has %d "%s" and %d "%s" lines (first at %d and %d); a block is one of each, open first — fix it by hand. Left untouched.\n' \
+      "$1" "$n_open" "$open" "$n_close" "$close" "$at_open" "$at_close" >&2
+    return 1
   fi
 
   if diff -q <(fenced_body "$open" "$close" "$1") "$2" >/dev/null 2>&1; then

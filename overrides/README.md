@@ -415,7 +415,11 @@ fenced region and leaves everything around it alone, so edits to
 `hypr/looknfeel-decoration.lua` reach an already-applied machine. (The earlier
 `append_fenced` bailed whenever it saw the marker, which silently pinned a
 machine to whatever version it first installed.) If the block already matches the
-snippet the file is not rewritten at all.
+snippet the file is not rewritten at all. A fence edited by hand — an open line
+with no close, the two swapped, or a block present twice — is refused with the
+line numbers rather than rewritten, and revert.sh's `strip_fenced` refuses the
+same files: until 2026-11-12 both would have dropped every line after an
+unclosed open marker.
 
 ## Display scaling + text size
 

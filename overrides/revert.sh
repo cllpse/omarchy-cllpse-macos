@@ -21,13 +21,42 @@ say() { printf '\033[34m▸\033[0m %s\n' "$*"; }
 # comment leaders ("#" for shell, "--" for Lua) and an optional ": <suffix>"
 # marker (apply.sh's sync_fenced $3) -- bindings.lua carries six separate
 # blocks (the plain one plus ": keybinds" / ": macos-shortcuts" /
-# ": window-management-mod" / ": supermenu" / ": flea"), and GNU sed's range
-# address re-arms after each closing match, so one pass here removes all of
-# them, not just the first.
+# ": window-management-mod" / ": supermenu" / ": flea"), and one pass removes
+# all of them, not just the first.
+#
+# Only a well-formed file is touched: each open line closed by the close line
+# of the same name before the next block opens. This was a sed range, which
+# deletes from an open line to the END OF THE FILE when its close line is
+# missing -- one hand-deleted close in bindings.lua would take every bind below
+# it. A file that does not parse is left alone and named, for fixing by hand.
 strip_fenced() { # $1 target
   [[ -f $1 ]] || return 0
   grep -q 'cllpse-macos overrides' "$1" || return 0
-  sed -i '/^\(#\|--\) >>> cllpse-macos overrides.* >>>$/,/^\(#\|--\) <<< cllpse-macos overrides.* <<<$/d' "$1"
+  local tmp; tmp=$(mktemp)
+  if ! awk '
+    function name(line) { sub(/^(#|--) (>>>|<<<) /, "", line); sub(/ (>>>|<<<)$/, "", line); return line }
+    /^(#|--) >>> cllpse-macos overrides.* >>>$/ {
+      if (open != "") { bad = "line " NR " opens a block inside the one opened at line " at; exit }
+      open = name($0); at = NR; next
+    }
+    /^(#|--) <<< cllpse-macos overrides.* <<<$/ {
+      if (open == "") { bad = "line " NR " closes a block that never opened"; exit }
+      if (name($0) != open) { bad = "line " NR " closes \"" name($0) "\", but line " at " opened \"" open "\""; exit }
+      open = ""; next
+    }
+    open == "" { print }
+    END {
+      if (bad == "" && open != "") bad = "line " at " opens a block that never closes"
+      if (bad != "") { print bad > "/dev/stderr"; exit 1 }
+    }
+  ' "$1" >"$tmp"; then
+    rm -f "$tmp"
+    printf 'error: %s: its overrides fence is malformed (above) — left untouched; remove the block by hand\n' "$1" >&2
+    return 1
+  fi
+  # Write through the original file rather than mv, to keep its mode and inode.
+  cat "$tmp" >"$1"
+  rm -f "$tmp"
   # drop a trailing blank line left behind
   sed -i -e :a -e '/^\n*$/{$d;N;ba}' "$1" 2>/dev/null || true
   say "cleaned overrides block from $1"
