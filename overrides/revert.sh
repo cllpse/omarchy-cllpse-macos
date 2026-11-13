@@ -105,7 +105,9 @@ rm -rf ~/.local/share/fonts/ComicCode
 rm -f ~/.config/fontconfig/conf.d/99-cllpse-macos-ui-font.conf ~/.config/fontconfig/conf.d/99-sf-pro.conf
 rm -f ~/.config/fontconfig/conf.d/99-cllpse-macos-autohint.conf
 rm -f ~/.config/fontconfig/conf.d/11-cllpse-macos-hinting.conf ~/.config/fontconfig/conf.d/11-hinting-none.conf
-fc-cache -f >/dev/null 2>&1
+# Plain fc-cache: removing the font directories moves their parent's mtime,
+# which is all it needs to rescan; `-f` would rebuild every cache.
+fc-cache >/dev/null 2>&1
 
 # Undo the font, don't pick one. Omarchy has no `font reset`, so there are only
 # two honest options: put back the font this machine had before apply.sh ran
@@ -385,7 +387,8 @@ say "Giving Superset its shortcuts back"
 
 # Herdr's two theme files (herdr/README.md), and the theme it was on before:
 # the key in its settings.json and the main layout's picked pair, through the
-# open window when there is one. A no-op once Herdr is gone.
+# open window when there is one; and the main layout's pane frames. A no-op
+# once Herdr is gone.
 say "Removing Herdr's light/dark themes"
 "$HERE/herdr/herdr.sh" --revert || true
 say "Giving Herdr its keys dialog chords back"

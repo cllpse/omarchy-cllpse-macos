@@ -19,7 +19,10 @@ rm -f ~/.config/fontconfig/conf.d/11-cllpse-macos-hinting.conf ~/.config/fontcon
 cp "$HERE/fontconfig/conf.d/99-cllpse-macos-ui-font.conf" ~/.config/fontconfig/conf.d/99-cllpse-macos-ui-font.conf
 # SF carries no hints, so slight only acts on it through the autohinter.
 cp "$HERE/fontconfig/conf.d/99-cllpse-macos-autohint.conf" ~/.config/fontconfig/conf.d/99-cllpse-macos-autohint.conf
-fc-cache -f >/dev/null 2>&1
+# Plain fc-cache: it rescans only directories whose mtime moved, which a
+# config-only step never changes. `-f` rebuilt every font cache, 2.8 s
+# against 9 ms, until 2026-11-13.
+fc-cache >/dev/null 2>&1
 # fontconfig skips a drop-in it cannot parse and says so only on stderr, so
 # check the result rather than the copy. Not `| grep -q`: under pipefail its
 # early exit fails the pipeline.
