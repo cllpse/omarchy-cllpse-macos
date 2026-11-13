@@ -2,7 +2,6 @@
   "PrintingEnabled": false,
   "EnableMediaRouter": false,
   "QRCodeGeneratorEnabled": false,
-  "ReadingListEnabled": false,
   "ScrollToTextFragmentEnabled": false,
   "LensOverlaySettings": 1,
   "LensRegionSearchEnabled": false,

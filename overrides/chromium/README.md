@@ -394,7 +394,13 @@ runs late (step 9, with apply.sh's other sudo steps 8b, 9b, 10 and 11) rather th
 stalling a run halfway through on a password prompt. It used to sit between
 7f2 and 7h.
 Spellcheck / Translate / password-save-prompt / Autofill / Print / Cast /
-QR-code / Reading-list all end up here, not in a Preferences file.
+QR-code all end up here, not in a Preferences file. The reading list is not
+among them: `ReadingListEnabled` sat in the policy file until 2026-11-13, but
+no such policy exists in Chromium 155 (the name is not in its binary, and
+chrome://policy listed it as unknown), and nothing else can turn it off. No
+pref or feature switch reaches it, and the bookmarks bar's
+`bookmark_bar.show_reading_list` toggle went when the list moved into the
+side panel.
 An earlier version of this step wrote the first five as plain Preferences
 keys instead — a plain pref only changes the *default*, so Settings still
 showed the toggle as changeable, and per Chrome's own docs a bare
@@ -521,8 +527,9 @@ ring is a dark teal without it)
 ## From the step table
 
 Chromium context-menu declutter: spellcheck, translate, password-save prompt,
-address/card autofill, Print, Cast, "Create QR Code", "Add to reading
-list" and "Copy link to highlight" off — all nine as enterprise policy, none as a Preferences key. (An
+address/card autofill, Print, Cast, "Create QR Code" and "Copy link to
+highlight" off — all eight as enterprise policy, none as a Preferences key
+("Add to reading list" stays: Chromium 155 has no policy for it, see §7). (An
 earlier version wrote the first five as plain `Preferences` booleans; a bare
 pref only changes the default, so Settings still showed the toggle as
 user-changeable, and per Chrome's own docs the bare `translate.enabled` pref
