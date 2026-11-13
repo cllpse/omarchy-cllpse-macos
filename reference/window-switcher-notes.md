@@ -15,7 +15,7 @@ symlink.
 | File | Role |
 |---|---|
 | `manifest.json` | schemaVersion 1, `kinds: ["panel"]`, `keepLoaded: true`, entry point `Hud.qml`. |
-| `Hud.qml` | The whole plugin. Click-through `Overlay` layer surface, namespace `omarchy-window-switcher-hud`. Keyboard-driven only — Hyprland keybinds `summon` it with a `{"action":"next|prev|commit"}` payload. |
+| `Hud.qml` | The whole plugin. An `Overlay` layer surface, namespace `omarchy-window-switcher-hud`, that takes clicks, drags, hover and the wheel while the strip is up (it was click-through at first, see *Input path*). Hyprland keybinds `summon` it with a `{"action":"next|prev|commit"}` payload, and a one-pixel surface in each screen corner opens it with no key held. |
 
 ## Input path
 
@@ -1177,8 +1177,10 @@ Worth knowing about `glyphFor`, which is still the default for every tile:
   declaration first.
 - If a hand-placed icon exists for the window's class in
   `~/.icons/cllpse-flat/apps/` (synced from `overrides/icons/icons/`), an
-  `Image` replaces the text cell for that tile. `.svg` is probed first, then
-  `.png`. Everything else stays text — a glyph is crisper at this size than any
+  `Image` replaces the text cell for that tile. The directory is indexed once,
+  `.svg` only (`find … -name "*.svg"`; the set has had no rasters since
+  `app-icons.sh` retired them), and not probed per tile with `.svg` then
+  `.png`, as this said until 2026-11-13. Everything else stays text — a glyph is crisper at this size than any
   bitmap, and it recolours for free.
 - The drop-in is named for the desktop entry's `Icon=` while the switcher only
   has a window class. They agree for most apps but not all (5 of the 24 entries
@@ -1196,9 +1198,12 @@ Worth knowing about `glyphFor`, which is still the default for every tile:
   truth", and it is why the plugin ships full-colour marks rather than flat
   ones. (The label has since stopped following the selection too — see *Look* —
   so a flat drop-in and its name agree again.)
-- The fallback is `status !== Image.Ready`, so on a machine where `apply.sh`
-  step 7f never ran — no `~/.icons/cllpse-flat/` at all — every tile simply
-  stays a glyph and nothing breaks.
+- The fallback is keyed on the cached icon index, **never on `Image.status`**:
+  item structure bound to an Image's status is what aborted the shell, four
+  times (`iconFor()` in `Hud.qml` has the account). This said `status !==
+  Image.Ready` until 2026-11-13, which would have led straight back to it. On
+  a machine where `apply.sh` step 7f never ran — no `~/.icons/cllpse-flat/` at
+  all — the index is empty, every tile simply stays a glyph and nothing breaks.
 - The image box is `iconDrawn` — `iconSize * 0.9`, a small optical trim — with
   **no** 256/200 ink-ratio compensation on top of it. It was
   `iconSize * 256/200` while drop-ins were rasters: `app-icons.sh` trimmed each
