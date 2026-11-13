@@ -198,6 +198,6 @@ Everything else on Apple's page resolves to something here:
 | Cmd-Space "show or hide the Spotlight search field" | `SUPER+SPACE`, the supermenu — a search over apps and the Omarchy menu, as Spotlight / Raycast are; Omarchy put its own menu tree here |
 | Option-Cmd-Space, in the same entry: "To perform a Spotlight search from a Finder window" | `SUPER+ALT+SPACE` opens a Flea window (step 7j, [`overrides/flea/`](overrides/flea/README.md)). Flea's search is then `f`, so it lands one key short of Apple's |
 | Cmd-Tab "switch to the next most recently used app" | `SUPER+TAB`, the window switcher |
-| Cmd-Left/Right, Shift-Cmd-Left/Right | line start/end and select-to |
-| Option-Left/Right, Option-Shift-Left/Right | word jump and select-word |
+| Cmd-Left/Right, Shift-Cmd-Left/Right | line start/end and select-to; the select pair does nothing in a terminal, where Ghostty takes its chords for scrolling |
+| Option-Left/Right, Option-Shift-Left/Right | word jump and select-word; the select pair does nothing in a terminal, where Ghostty takes its chords for tab switching |
 | Shift-arrows | native, nothing to bind |

@@ -17,6 +17,9 @@
 -- Word jump / line start-end are never guarded against terminals: Ctrl+
 -- Left/Right and Home/End are already the native readline bindings there,
 -- same as real macOS Terminal.app.
+-- The two select rows are, since 2026-11-13: a shell has no selection to
+-- extend, and Ghostty answers their chords with a scroll to the top or bottom
+-- and a tab switch (see the binds below).
 --
 -- Close/undo/redo/save (below) ARE guarded: Ctrl+Z is SIGTSTP in a shell
 -- (suspends the foreground job), Ctrl+S is XOFF (freezes terminal output),
@@ -92,13 +95,19 @@ end
 -- Word / line navigation -- safe everywhere, terminals included.
 o.bind("ALT + LEFT", "Word jump left (Option+Left)", send_shortcut_once("CTRL", "Left"))
 o.bind("ALT + RIGHT", "Word jump right (Option+Right)", send_shortcut_once("CTRL", "Right"))
-o.bind("ALT + SHIFT + LEFT", "Select word left (Option+Shift+Left)", send_shortcut_once("CTRL SHIFT", "Left"))
-o.bind("ALT + SHIFT + RIGHT", "Select word right (Option+Shift+Right)", send_shortcut_once("CTRL SHIFT", "Right"))
-
 o.bind("SUPER + LEFT", "Line start (Cmd+Left)", send_shortcut_once("", "Home"))
 o.bind("SUPER + RIGHT", "Line end (Cmd+Right)", send_shortcut_once("", "End"))
-o.bind("SUPER + SHIFT + LEFT", "Select to line start (Cmd+Shift+Left)", send_shortcut_once("SHIFT", "Home"))
-o.bind("SUPER + SHIFT + RIGHT", "Select to line end (Cmd+Shift+Right)", send_shortcut_once("SHIFT", "End"))
+
+-- Selection -- not in a terminal. A shell has no selection to extend, and the
+-- chords these become are Ghostty's own: Shift+Home/End scroll to the top and
+-- bottom of the scrollback, Ctrl+Shift+Left/Right switch to the previous and
+-- next tab (its defaults, `ghostty +list-keybinds --default`). Until
+-- 2026-11-13 they were sent there too, so Cmd+Shift+Left scrolled the
+-- scrollback away and Option+Shift+Left changed tabs. Not press-tested.
+o.bind("ALT + SHIFT + LEFT", "Select word left (Option+Shift+Left)", unless_terminal("CTRL SHIFT", "Left"))
+o.bind("ALT + SHIFT + RIGHT", "Select word right (Option+Shift+Right)", unless_terminal("CTRL SHIFT", "Right"))
+o.bind("SUPER + SHIFT + LEFT", "Select to line start (Cmd+Shift+Left)", unless_terminal("SHIFT", "Home"))
+o.bind("SUPER + SHIFT + RIGHT", "Select to line end (Cmd+Shift+Right)", unless_terminal("SHIFT", "End"))
 
 -- Close/undo/redo/save -- terminal-guarded, see the note above.
 
