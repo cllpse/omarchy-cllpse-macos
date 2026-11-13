@@ -268,9 +268,13 @@ if [[ ${TERM_PROGRAM-} == ghostty ]]; then
 
   # ncurses `clear` homes the cursor (and, by default, drops scrollback), so
   # the next prompt sees a blank screen. `clear -x` keeps the scrollback and
-  # takes the plain path.
+  # takes the plain path. The wrapper returns clear's own status: it ended on
+  # the `(( $# == 0 ))` test until 2026-11-13, so `clear -x` returned 1.
   if command -v clear >/dev/null 2>&1; then
-    clear() { command clear "$@"; (( $# == 0 )) && _cllpse_screen_blank=1; }
+    clear() {
+      command clear "$@" || return
+      if (( $# == 0 )); then _cllpse_screen_blank=1; fi
+    }
   fi
 
   if [[ $(declare -p PROMPT_COMMAND 2>/dev/null) == 'declare -a'* ]]; then
