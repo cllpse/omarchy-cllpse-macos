@@ -7,7 +7,7 @@
 #
 # What a caller gets: OVERRIDES, REPO, MARK, STATE, T3CODE_APPIMAGE, and
 # say/skip/backup/fenced_body/sync_fenced/record_prior/link_recorded/
-# t3code_installed, plus the Btrfs pair fstab_set_btrfs_compress/
+# unlink_recorded/t3code_installed, plus the Btrfs pair fstab_set_btrfs_compress/
 # btrfs_remount_compress. The per-folder scripts set
 # HERE="$OVERRIDES" -- overrides/, not their own folder -- so their paths read
 # as they did when all of this lived in apply.sh; one that needs its OWN
@@ -194,6 +194,21 @@ link_recorded() { # $1 target  $2 link-path
   tmp=$(mktemp "$rec.XXXXXX")
   { if [[ -f $rec ]]; then awk -F'\t' -v l="$2" '$1 != l' "$rec"; fi
     printf '%s\t%s\n' "$2" "$1"; } | sort >"$tmp"
+  mv -f "$tmp" "$rec"
+}
+
+# The undo, for a link a step no longer makes: removes it while it still points
+# at $1 (a link the user re-pointed, or a real file there, is left alone) and
+# drops it from the record, so the repair hook stops putting it back.
+unlink_recorded() { # $1 target  $2 link-path
+  if [[ -L $2 && $(readlink "$2") == "$1" ]]; then
+    rm -f "$2"
+    skip "removed $2, which this step no longer installs"
+  fi
+  local rec="$STATE/links" tmp
+  [[ -f $rec ]] || return 0
+  tmp=$(mktemp "$rec.XXXXXX")
+  awk -F'\t' -v l="$2" '$1 != l' "$rec" >"$tmp"
   mv -f "$tmp" "$rec"
 }
 

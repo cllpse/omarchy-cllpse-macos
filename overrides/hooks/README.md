@@ -47,7 +47,7 @@ A "three lists agree" one-liner compared this hook, the installers and
 link that still points at its recorded target, and deletes the record.
 
 Today's links, all through `link_recorded`, from:
-- `icons/icons.sh`, `starship/starship.sh`, `hunk/hunk.sh`, `yazi/yazi.sh`,
+- `icons/icons.sh`, `starship/starship.sh`, `yazi/yazi.sh`,
   `gh-dash/gh-dash.sh`, `chromium-theme/chromium-theme.sh`
 - `cursor/cursor.sh`: one link per editor, `cursor-chrome.sh` or
   `vscode-chrome.sh`

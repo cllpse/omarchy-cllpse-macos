@@ -344,7 +344,7 @@ say "Removing yazi previewer theme-set hook"
 [[ -L ~/.config/omarchy/hooks/theme-set.d/yazi-syntax.sh ]] && rm -f ~/.config/omarchy/hooks/theme-set.d/yazi-syntax.sh
 rm -f ~/.config/yazi/cllpse-macos.tmTheme
 
-say "Removing hunk theme-set hook"
+say "Removing hunk's config (and the theme-set hook it had until 2026-11-13)"
 [[ -L ~/.config/omarchy/hooks/theme-set.d/hunk-colors.sh ]] && rm -f ~/.config/omarchy/hooks/theme-set.d/hunk-colors.sh
 restore ~/.config/hunk/config.toml
 

@@ -1,5 +1,5 @@
 #!/bin/bash
-# hunk: colours baked per theme-set
+# hunk: its terminal theme, and the view settings
 #
 # See README.md in this directory for what this does and why.
 # Runnable on its own, and called by ../apply.sh. $HERE is bound to overrides/
@@ -11,11 +11,17 @@ HERE="$OVERRIDES"
 
 # See README.md
 if command -v hunk >/dev/null 2>&1; then
-  say "hunk -> ~/.config/omarchy/hooks/theme-set.d/hunk-colors.sh"
-  mkdir -p ~/.config/omarchy/hooks/theme-set.d ~/.config/hunk
-  link_recorded "$HERE/hooks/theme-set.d/hunk-colors.sh" ~/.config/omarchy/hooks/theme-set.d/hunk-colors.sh
-  backup ~/.config/hunk/config.toml
-  "$HERE/hooks/theme-set.d/hunk-colors.sh" || skip "hunk-colors.sh produced nothing this run — left ~/.config/hunk/config.toml untouched"
+  # The theme-set hook that baked colors.toml into this config until
+  # 2026-11-13. Its file left the repo with it; the link and its record go too.
+  unlink_recorded "$HERE/hooks/theme-set.d/hunk-colors.sh" ~/.config/omarchy/hooks/theme-set.d/hunk-colors.sh
+  mkdir -p ~/.config/hunk
+  if [[ -f ~/.config/hunk/config.toml ]] && cmp -s "$HERE/hunk/config.toml" ~/.config/hunk/config.toml; then
+    skip "~/.config/hunk/config.toml already current"
+  else
+    say "hunk -> ~/.config/hunk/config.toml (its terminal theme, the view settings)"
+    backup ~/.config/hunk/config.toml
+    cat "$HERE/hunk/config.toml" >~/.config/hunk/config.toml
+  fi
 else
-  skip "hunk not installed — skipped its theme hook (mise use -g hunk)"
+  skip "hunk not installed — skipped its config (mise use -g hunk)"
 fi
