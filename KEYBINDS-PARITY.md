@@ -29,6 +29,14 @@ and `PRINT` (Screenshot) are all **unbound** on this machine.
 hyprctl binds -j | jq -r '.[] | "\(.modmask) \(.key)\t\(.description)"' | sort
 ```
 
+`-j` leaves `key` empty for the 20 binds made by keycode (`code:10` … `code:19`,
+the digit row), so they are missing from that list; the plain output spells
+those chords out in its `key:` line:
+
+```bash
+hyprctl binds | grep -A3 'code:'
+```
+
 `modmask` is a bitfield: **SHIFT 1, CAPS 2, CTRL 4, ALT 8, SUPER 64**. So 64 is
 SUPER, 65 SUPER+SHIFT, 68 SUPER+CTRL, 72 SUPER+ALT, 12 CTRL+ALT, 13
 CTRL+ALT+SHIFT, 76 CTRL+ALT+SUPER. Grep a candidate by key across *every*
@@ -194,10 +202,10 @@ Everything else on Apple's page resolves to something here:
 | Cmd-1…9 | forwarder — which is also browser tab N |
 | Cmd-[ / ] and Cmd-{ / } | forwarder (`bracketleft`/`bracketright`) |
 | Cmd-T new tab, Shift-Cmd-T reopen, Cmd-R reload, Shift-Cmd-R force reload, Cmd-N new window, Cmd-L address bar, Shift-Cmd-P command palette | explicit binds |
-| Cmd-P "open a print dialog" | forwarder — with the known conflict that Ctrl+P is Quick Open in Cursor, recorded in the file |
+| Cmd-P "open a print dialog" | explicit bind (`SUPER + P`, Ctrl+P) — with the known conflict that Ctrl+P is Quick Open in Cursor, recorded in the file |
 | Cmd-Space "show or hide the Spotlight search field" | `SUPER+SPACE`, the supermenu — a search over apps and the Omarchy menu, as Spotlight / Raycast are; Omarchy put its own menu tree here |
 | Option-Cmd-Space, in the same entry: "To perform a Spotlight search from a Finder window" | `SUPER+ALT+SPACE` opens a Flea window (step 7j, [`overrides/flea/`](overrides/flea/README.md)). Flea's search is then `f`, so it lands one key short of Apple's |
 | Cmd-Tab "switch to the next most recently used app" | `SUPER+TAB`, the window switcher |
-| Cmd-Left/Right, Shift-Cmd-Left/Right | line start/end and select-to; the select pair does nothing in a terminal, where Ghostty takes its chords for scrolling |
+| Cmd-Left/Right, Shift-Cmd-Left/Right | line start/end and select-to; the select pair does nothing in a terminal, where Ghostty takes its chords for scrolling. Held, these move once: no forwarded chord repeats |
 | Option-Left/Right, Option-Shift-Left/Right | word jump and select-word; the select pair does nothing in a terminal, where Ghostty takes its chords for tab switching |
 | Shift-arrows | native, nothing to bind |

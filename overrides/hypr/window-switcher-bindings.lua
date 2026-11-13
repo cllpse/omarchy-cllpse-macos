@@ -33,7 +33,7 @@ local ws_watching = false
 -- Hyprland resolves mouse BINDS before handing a button to a layer surface, so
 -- with "Move window" bound to SUPER + mouse:272 the HUD's input region never
 -- sees the press at all -- verified on this machine: the press started a window
--- drag (default/hypr/bindings/tiling.lua:70) and the tile was never hit. A mask
+-- drag (default/hypr/bindings/tiling.lua:83) and the tile was never hit. A mask
 -- does not change that; the bind is resolved first.
 --
 -- That used to be worked around by making the bind itself know about the strip

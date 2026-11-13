@@ -60,7 +60,7 @@ cosmetic — see *The screen corners* below.
 Hyprland resolves mouse *binds* before handing a button to a layer surface, so
 while `SUPER + mouse:272` was bound the HUD's input region never saw the press —
 confirmed on this machine: it started a window drag (`SUPER + mouse:272` is
-Omarchy's "Move window", `default/hypr/bindings/tiling.lua:70`) and the tile was
+Omarchy's "Move window", `default/hypr/bindings/tiling.lua:83` on 4.5) and the tile was
 never hit. A mask cannot win that race; the bind is resolved first.
 
 That was first worked around by making the bind itself know about the strip:

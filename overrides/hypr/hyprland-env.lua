@@ -54,7 +54,7 @@ hl.env("HYPRCURSOR_SIZE", "24")
 
 -- Never warp the pointer to a window on focus changes -- the window switcher,
 -- workspace switches, focuswindow dispatches. Keeps the cursor where it was,
--- matching follow_mouse = 0 / mouse_refocus = false in the input block.
+-- matching follow_mouse = 2 / mouse_refocus = false in input-tuning.lua.
 hl.config({ cursor = { no_warps = true } })
 
 -- The Preonic emits plain US keycodes in firmware (key overrides on the

@@ -366,7 +366,7 @@ hl.config({
   -- keybind sweep unbinds *every* group bind Omarchy ships -- SUPER+G,
   -- SUPER+ALT+G, the four SUPER+ALT arrows, SUPER+ALT+TAB, SUPER+CTRL+
   -- LEFT/RIGHT, the mouse wheel pair and the ten SUPER+ALT+code:NN slots (see
-  -- keybind-unbinds.lua:80-96). With no way to form or navigate a group from
+  -- the group lines of the generated keybind-unbinds.lua). With no way to form or navigate a group from
   -- the keyboard, the bar could only ever appear on a group made by a window
   -- rule, and then only as an unstyleable strip.
   --

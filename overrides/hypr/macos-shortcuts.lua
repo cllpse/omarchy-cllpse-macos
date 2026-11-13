@@ -28,6 +28,12 @@
 -- rather than risk it. Quit is not part of that group -- see its own note
 -- further down, it uses a different mechanism entirely.
 
+-- None of these binds repeats while held (Hyprland's `repeating` is off for an
+-- o.bind without it, `hyprctl binds -j` says repeat: false), so holding
+-- Option+Left moves one word, where macOS keeps moving. Turning it on would
+-- send presses faster than this releases them (50 ms), the overlap the SUPER +
+-- scroll note below describes, so it stays off; not tried.
+--
 -- Down/up split (rather than Hyprland's built-in sendshortcut) works around
 -- send_shortcut sometimes leaving synthetic key state stuck/repeating --
 -- see the same note in clipboard.lua and
@@ -365,7 +371,7 @@ forward_group(FORWARD_PUNCTUATION, true)
 
 -- ── Zoom: Cmd+scroll and Cmd+= / Cmd+- ─────────────────────────────────────
 -- SUPER + scroll was free to take: Omarchy binds it to workspace switching
--- (default/hypr/bindings/tiling.lua:67-68) and keybind-allowlist.conf already
+-- (default/hypr/bindings/tiling.lua:80-81) and keybind-allowlist.conf already
 -- drops both, so nothing had to be given up for this.
 --
 -- Why a keystroke and not a scroll event: Hyprland cannot synthesize one.
