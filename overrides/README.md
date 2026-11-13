@@ -62,17 +62,16 @@ dropping a step. `--look` is the same set without the prompt.
 `hypr-reload` is not in the checklist and is not yours to pick: it is how a
 partial run *lands*. A full run already has it in canonical order; a partial one
 would otherwise leave the decoration, binds and input tuning sitting in the
-config unread. It is appended to any partial selection — including named ids on
-the command line — and still runs in its canonical position, last, rather than
-where it was added.
+config unread. It is appended to a partial selection — including named ids on
+the command line — that holds a step writing something Hyprland reads, and still
+runs in its canonical position, last, rather than where it was added.
 
-The exceptions are `bar` and `tailscale`, listed by id in `NO_HYPR_RELOAD` rather
-than inferred. `bar` writes `bar.layout` into `shell.json`, which the shell
-holds a live `FileView` on — there is no Hyprland config for a reload to pick
-up, and reloading anyway would make the cheapest entry in the menu rebuild the
-whole Lua state for nothing. `tailscale` is there for the same reason: it writes
-one pref inside tailscaled and nothing on disk. The skip only applies when **every** selected step
-is in that list, so `apply.sh bar gtk-buttons` still reloads.
+Those steps are listed by id in `HYPR_RELOAD` rather than inferred: `hypr`,
+`flea`, `display`, `xkb`, `keyd` and `theme`. Any other step on its own, `bar`
+or `ryzen` or `chromium-policy`, leaves Hyprland alone. Until 2026-11-13 the
+list was the other way round, the two steps that needed no reload (`bar` and
+`tailscale`), so every other single step rebuilt the whole Lua state for
+nothing, and each reload wiped any live `hyprctl eval` preview.
 
 **A step that exits non-zero ends the run**, `set -e` being what it is, and
 `apply.sh` then names it, lists the selected steps it left unrun and gives the

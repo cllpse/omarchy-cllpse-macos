@@ -738,22 +738,22 @@ _dedupe() {
 # runs in its canonical position (last, after keyd) rather than where it was
 # added.
 #
-# Steps that write nothing Hyprland reads are the exception, and `bar` is the
-# reason the exception exists: it writes bar.layout into shell.json, which the
-# shell holds a live FileView on, so there is no config for a reload to pick up
-# and reloading anyway makes the cheapest entry in the menu rebuild the whole
-# Lua state for nothing. Listed by id rather than inferred, so adding one is a
-# deliberate act -- and only skipped when EVERY selected step is in the list.
-# tailscale is the second entry for the same reason: it writes one pref inside
-# tailscaled and nothing on disk at all, so `apply.sh tailscale` rebuilding the
-# whole Lua state would be pure cost. It is NOT in LOOKNFEEL either -- nothing
-# about it is visible.
-NO_HYPR_RELOAD=(bar tailscale)
+# Only a run that includes a step writing something Hyprland reads needs it:
+# the hypr config blocks (hypr), Flea's binds (flea), the monitor scale
+# (display), the keyboard layout file (xkb), keyd's restart the focus handler
+# has to be re-seeded against (keyd), and the theme's own hyprland.lua (theme).
+# Until 2026-11-13 this was the other way round, a list of the two steps that
+# needed NO reload (bar and tailscale), so every other single step reloaded:
+# `apply.sh ryzen`, `dsc`, `pi`, `chromium-policy` and the rest rebuilt the
+# whole Lua state for nothing, and each reload wiped any live `hyprctl eval`
+# preview. Listed by id rather than inferred, so adding one is a deliberate act.
+# The needs are expanded after this, but every step that needs one of these
+# (flea and keyd need hypr) is on the list itself.
+HYPR_RELOAD=(hypr flea display xkb keyd theme)
 _touches_hypr() {
-  local x y hit
+  local x y
   for x in "${SELECTED[@]}"; do
-    hit=0; for y in "${NO_HYPR_RELOAD[@]}"; do [[ $x == "$y" ]] && { hit=1; break; }; done
-    (( hit )) || return 0
+    for y in "${HYPR_RELOAD[@]}"; do [[ $x == "$y" ]] && return 0; done
   done
   return 1
 }
