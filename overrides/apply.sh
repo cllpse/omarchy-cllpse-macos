@@ -445,14 +445,12 @@ _followups() {
 # keybinds, the allowlist and mouse tuning: the decoration cannot be taken
 # without them.
 #
-# `bash` is in for the same reason, and it is the one entry whose label does not
-# say so. Its fenced block is mostly aliases, but two of its exports are palette:
-# FZF_DEFAULT_OPTS is parsed out of the ACTIVE theme's colors.toml on every
-# interactive shell, and LS_COLORS moves lsd's filetypes off their fixed
-# 256-colour table onto basic ANSI slots so they track whatever each theme's
-# terminal template paints. Both follow `omarchy theme set` the way bat/lazygit/
-# lsd do, so a look-and-feel run that skipped this left the picker and `ls` on
-# whatever the last full run installed. The aliases ride along.
+# `bash` is out. Its fenced block is shell aliases, and --look rewriting
+# ~/.bashrc was the bug eddcac7 took it out for (bc584ed had put it in, an hour
+# earlier, with a paragraph here arguing for it that outlived it until
+# 2026-11-13). Its two palette parts follow a theme change without it:
+# FZF_DEFAULT_OPTS is read out of the active colors.toml by every new shell, and
+# LS_COLORS points lsd at ANSI slots the terminal repaints.
 #
 # Out: anything not about appearance -- keyboard layout (xkb), `git` (the pager,
 # not a palette), session env, the launcher entries, the repair hook, input

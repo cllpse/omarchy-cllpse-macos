@@ -40,15 +40,14 @@ the run prints the batch in execution order before it writes anything. One flat 
 express this: "run everything" has to win over anything ticked beside it,
 so as a checkbox it either short-circuits the rest or is itself ignored.
 
-**Look and feel only** is the 21-step subset that changes how the desktop
+**Look and feel only** is the 27-step subset that changes how the desktop
 *looks*: fonts and hinting, the theme, Hyprland's decoration (rounding, borders,
 blur), the bar, the menu's app icons, and the per-app theming that makes
 terminal tools follow the palette. `hypr` is in as a whole, since the fenced
 snippets carrying the decoration also carry the keybinds — you cannot take one
-without the other. `bash` is in for the same reason: its block is mostly
-aliases, but it is also where fzf's colours are read out of the active theme's
-`colors.toml` and where `lsd`'s filetypes are moved onto ANSI slots that track
-it, so leaving it out stranded the picker and `ls` on the previous palette. It
+without the other. `bash` is out: its block is shell aliases, and
+its fzf and `lsd` colours follow the active theme at every new shell on their
+own. The set
 leaves out keyboard layout, the `git` pager, session env, the repair hook, input
 remapping, which file manager the desktop asks for (`flea`), the Twister's
 firmware (`twister`), and everything
