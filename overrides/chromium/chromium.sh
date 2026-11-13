@@ -49,7 +49,9 @@ if [[ -f "$HERE/chromium/chromium-flags.conf" ]]; then
   # The UI scale is two odd 17ths under the one nearest the GTK factor, which
   # Chromium rounds to 64ths, and it moves by hand with the text size: say so
   # when step 7b's text size has moved the factor away from it.
-  _scale="$(grep -m1 '^--force-device-scale-factor=' "$HERE/chromium/chromium-flags.conf" | cut -d= -f2)"
+  # `|| true`: under pipefail a missing flag fails grep, and the assignment
+  # with it, which set -e turned into the end of the step and of apply.sh.
+  _scale="$(grep -m1 '^--force-device-scale-factor=' "$HERE/chromium/chromium-flags.conf" | cut -d= -f2 || true)"
   _factor="$(gsettings get org.gnome.desktop.interface text-scaling-factor 2>/dev/null || true)"
   if [[ -n $_scale && -n $_factor ]]; then
     read -r _have _want < <(awk -v s="$_scale" -v f="$_factor" 'BEGIN {
