@@ -107,7 +107,13 @@ _restart_shell_if_changed() {
   # self-heals on the next theme change or shell restart. Polling for an unlock
   # from a hook that has already exited would cost a background process on every
   # theme-set to fix a stale icon nobody can currently see.
-  omarchy-restart-shell >/dev/null 2>&1 || true
+  #
+  # Detached: omarchy-hook runs the theme-set hooks one after another, and this
+  # one sorts near the front, so a restart in the foreground held up the seven
+  # after it for as long as the shell took to come back (until 2026-11-13). No
+  # later hook talks to the shell, and omarchy-theme-set has pushed the palette
+  # to it before the hooks run, so nothing waits on the restart.
+  setsid -f omarchy-restart-shell >/dev/null 2>&1 </dev/null || true
 }
 trap _restart_shell_if_changed EXIT
 
