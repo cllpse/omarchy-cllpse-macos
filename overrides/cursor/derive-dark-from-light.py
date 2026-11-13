@@ -351,7 +351,12 @@ def sibling_bg(key, colours):
         return None
     if key.startswith(INVERTED_PAIRS):
         return None
-    for cand in ((key[:-len("oreground")] + "ackground"),
+    # Same case as the key's own: `fooForeground` pairs with `fooBackground`,
+    # `foo.foreground` with `foo.background`. Until 2026-11-13 this cut one
+    # letter short and built `fooFackground` / `foo.fackground`, so neither
+    # spelling ever joined and every foreground took the page rule.
+    stem = key[:-len("foreground")]
+    for cand in (stem + ("Background" if key.endswith("Foreground") else "background"),
                  key.rsplit(".", 1)[0] + ".background"):
         if cand != key and cand in colours:
             return cand
