@@ -43,7 +43,10 @@ if [[ -x $EDITOR_BIN || -d $EDITOR_USER ]]; then
     jq -s 'reduce .[] as $x ({}; . * $x)' "${_inputs[@]}" >"$_merged" 2>/dev/null || true
 # See README.md (4): the font sizes are plain keys in cursor/settings.json now.
     if [[ -s $_merged ]]; then
-      mv "$_merged" "$settings"
+      # Written through, not moved over: a symlinked settings.json (stow-style
+      # dotfiles) stays a symlink and keeps its mode, as lib.sh's writers do.
+      cat "$_merged" >"$settings"
+      rm -f "$_merged"
       say "$EDITOR_NAME -> $settings (jq merge)"
     else
       rm -f "$_merged"
