@@ -23,7 +23,11 @@ TARGET="$HOME/.config/yazi/cllpse-macos.tmTheme"
 [[ -f $TEMPLATE ]] || exit 0
 [[ -f $COLORS ]] || exit 0
 
-pick() { omarchy-theme-color --file "$COLORS" "$1" 2>/dev/null || true; }
+# The whole palette in one read: a process per key cost ~70 ms of every theme
+# set for fifteen of them, one --all read costs 8 (same values, checked per key
+# for both themes on 2026-11-13).
+declare -A P=()
+while IFS=$'\t' read -r k v; do P[$k]=$v; done < <(omarchy-theme-color --file "$COLORS" --all 2>/dev/null || true)
 
 # Raise a hue until it is readable against the background, and return it as hex.
 #
@@ -64,7 +68,7 @@ readable() { # $1 hue  $2 background  $3 target ratio
 declare -A C=()
 for k in mode background dark_background lighter_background foreground dark_foreground \
          accent selection red yellow orange green cyan blue magenta; do
-  C[$k]="$(pick "$k")"
+  C[$k]="${P[$k]:-}"
 done
 
 for k in background foreground dark_foreground accent selection \
@@ -110,4 +114,6 @@ if [[ $out == *'{{'* ]]; then
 fi
 
 mkdir -p "${TARGET%/*}"
-printf '%s\n' "$out" >"$TARGET"
+# Only on a change, so a theme set that leaves the palette alone leaves the
+# file, and yazi's view of it, alone too.
+[[ -f $TARGET && $(cat "$TARGET") == "$out" ]] || printf '%s\n' "$out" >"$TARGET"
