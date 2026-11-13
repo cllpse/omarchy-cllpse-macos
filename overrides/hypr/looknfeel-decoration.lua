@@ -66,8 +66,9 @@
 -- loads after this file. All of this runs after default.hypr.windows, so the
 -- opacity rule lands later in load order than Omarchy's 0.985/0.96 on the
 -- same tag and wins the field. The `transparent` tag windows.lua reserves for
--- its transparency hotkey (no bind for it ships in 4.5.0's hypr config) opts a
--- window in; here every window already is, so it changes nothing.
+-- its transparency hotkey (SUPER+BACKSPACE, 4.5's utilities.lua:18, which
+-- keybind-allowlist.conf prunes here) opts a window in; here every window
+-- already is, so it would change nothing.
 --
 -- Never a bare ".*" opacity rule: it would dim the exclusions below as well,
 -- and sit beyond the reach of Omarchy's opacity toggle.
