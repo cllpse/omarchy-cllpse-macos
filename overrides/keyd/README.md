@@ -135,6 +135,16 @@ to `newgrp`, setuid-root and reading /etc/group directly, so the remap works
 in this session. The group is still granted, because it is what makes the
 fast path (a plain `keyd bind`) work from the next boot on.
 
+Calls can overlap. The focus handler starts the helper and does not wait, so
+a quick Figma, other, Figma run starts `on`, `off` and `on` together, and keyd
+took their binds in whatever order they arrived: the layer could end on with
+no Figma focused, Cmd then typing Ctrl everywhere until Figma had focus again.
+Since 2026-11-13 each call takes a lock and binds what the focus is when its
+turn comes (`hyprctl activewindow`), so the last one is right whichever order
+they finish in. `exact` keeps the argument as given: the shutdown hook's `off`
+and the smoke test below use it. Reproduced with a slow fake keyd: the old
+helper ended with the layer on and Ghostty focused, this one with it off.
+
 ## 8. Smoke-test the whole chain
 
 Smoke-test the whole chain, because every link in it fails SILENTLY and the

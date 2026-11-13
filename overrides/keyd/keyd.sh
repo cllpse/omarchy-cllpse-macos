@@ -108,8 +108,10 @@ if command -v keyd >/dev/null 2>&1; then
       skip "  start it: sudo systemctl enable --now keyd"
     else
       smoke=ok
-      ~/.local/bin/cllpse-figma-keyd on  >/dev/null 2>&1 || smoke=bind
-      ~/.local/bin/cllpse-figma-keyd off >/dev/null 2>&1 || smoke=bind
+      # `exact`: the helper otherwise binds what the focus is, and the focus
+      # here is this terminal, not Figma.
+      ~/.local/bin/cllpse-figma-keyd on exact  >/dev/null 2>&1 || smoke=bind
+      ~/.local/bin/cllpse-figma-keyd off exact >/dev/null 2>&1 || smoke=bind
       systemctl is-active --quiet keyd                   || smoke=died
 
       case $smoke in

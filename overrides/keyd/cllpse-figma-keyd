@@ -118,9 +118,33 @@ fail() {
 # invocation so a missing config layer fails the pair together instead of
 # leaving Cmd remapped and Ctrl not.
 case ${1:-} in
+  on|off) ;;
+  *) printf 'usage: %s on|off [exact]\n' "${0##*/}" >&2; exit 2 ;;
+esac
+
+# Calls overlap. The focus handler starts this through exec_raw and does not
+# wait, so a quick Figma -> other -> Figma run starts `on`, `off`, `on` at once,
+# and nothing orders their binds at keyd's socket: keyd could end on any of
+# them. The worst ending is the Figma layer on with no Figma focused, which then
+# holds system-wide (Cmd typing Ctrl) until Figma is focused again, since the
+# handler only sends `off` while it believes the layer is on. So each call takes
+# a lock and applies what the focus IS by the time it gets the lock, read from
+# Hyprland, and whichever call runs last is right, in any order (until
+# 2026-11-13 each applied its own argument). The argument stands when Hyprland
+# cannot answer, and with `exact`: the shutdown hook's `off`, which must not
+# re-read a focus that may still be Figma as Hyprland exits, and keyd.sh's smoke
+# test, which binds the layer from a terminal.
+exec 9>"${XDG_RUNTIME_DIR:-/tmp}/cllpse-figma-keyd.lock"
+flock -w 5 9 || true
+state=$1
+if [[ ${2:-} != exact ]] && active=$(hyprctl activewindow -j 2>/dev/null) && [[ $active == '{'* ]]; then
+  # The same test as figma_focused() in macos-shortcuts.lua.
+  if [[ $(jq -r '.class // ""' <<<"$active" 2>/dev/null) == *[Ff]igma* ]]; then state=on; else state=off; fi
+fi
+
+case $state in
   on)  bind=('leftmeta = layer(figma)' 'leftcontrol = layer(figma_ctrl)') ;;
   off) bind=(reset) ;;
-  *)   printf 'usage: %s on|off\n' "${0##*/}" >&2; exit 2 ;;
 esac
 
 # Direct first: after a reboot the group is in the session and this is the

@@ -558,5 +558,7 @@ end)
 -- focus would hand the next session a meta key that types Ctrl, with nothing
 -- on screen to say why.
 hl.on("hyprland.shutdown", function()
-  set_figma_keyd(false)
+  -- `exact`: the helper otherwise applies the focus it reads from Hyprland,
+  -- which may still be Figma as Hyprland exits.
+  hl.dispatch(hl.dsp.exec_raw(FIGMA_KEYD .. " off exact"))
 end)
