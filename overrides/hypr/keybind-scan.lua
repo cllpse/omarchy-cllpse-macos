@@ -11,10 +11,16 @@
 -- Modes (argv[1]):
 --   dump                  print every "keys<TAB>description" pair, in the
 --                         order encountered (dedup'd on keys).
---   unbinds <keep-file>   print one `hl.unbind("...") -- description` line
+--   unbinds <keep-file> [dump-file]
+--                         print one `hl.unbind("...") -- description` line
 --                         per currently-bound keys string that is NOT the
 --                         first tab-field of a non-comment line in
---                         <keep-file>.
+--                         <keep-file>. With a dump-file (a `dump` run's
+--                         output; # lines are skipped) the binds come from
+--                         it instead of a second scan of the config.
+--
+-- Exits 1, after printing what it has, when the config raises mid-scan: a
+-- partial scan misses every bind after the error.
 --
 -- hl.on callback bodies (the screenshot region-picker's temporary binds in
 -- utilities.lua) are never invoked here, since we never fire the
@@ -40,14 +46,22 @@ if mode == "unbinds" then
   end
 end
 
--- `noop` has no array part: a numeric index answers nil, so `ipairs()` over
--- a faked result (`hl.get_windows()` in looknfeel.lua's video checker, which
--- runs once at load) sees an empty list. Answering noop there too made
--- ipairs walk forever, and the scan hung at full CPU (2026-10-11).
+-- Stand-in for every Hyprland value the config reads while only its binds
+-- matter. It has to survive the loops and comparisons a config runs at load
+-- time, so it is Omarchy 4.5's own (omarchy-menu-keybindings), not the bare
+-- __index/__call one this scan had until 2026-11-13: that one raised on
+-- 4.5's qconsole.lua:127 (`mon.scale > 0`) and ended the scan there, before
+-- the theme's hyprland.lua and every ~/.config/hypr file.
+--
+-- A collection answers its first index and `list[#list]` (#list is 0) with the
+-- stand-in and every other number with nil, so `while list[i] do` ends, and
+-- `ipairs()` over it yields nothing (below). Answering every number made
+-- ipairs walk forever over `hl.get_windows()` in looknfeel.lua's video
+-- checker, and the scan hung at full CPU (2026-10-11).
 local noop
 noop = setmetatable({}, {
   __index = function(_, key)
-    if type(key) == "number" then
+    if type(key) == "number" and key ~= 1 and key ~= 0 then
       return nil
     end
     return noop
@@ -55,7 +69,33 @@ noop = setmetatable({}, {
   __call = function()
     return noop
   end,
+  __len = function() return 0 end,
+  __lt = function() return false end,
+  __le = function() return false end,
+  __unm = function() return 0 end,
+  __add = function() return 0 end,
+  __sub = function() return 0 end,
+  __mul = function() return 0 end,
+  __div = function() return 0 end,
+  __mod = function() return 0 end,
+  __idiv = function() return 0 end,
+  __pow = function() return 0 end,
+  __concat = function(left, right)
+    if rawequal(left, noop) then
+      return tostring(right)
+    end
+    return tostring(left)
+  end,
+  __tostring = function() return "" end,
 })
+
+local raw_ipairs = ipairs
+function ipairs(list)
+  if rawequal(list, noop) then
+    return function() end, list, 0
+  end
+  return raw_ipairs(list)
+end
 
 -- A dispatcher call (hl.dsp.window.close(), etc.) must return a plain,
 -- metatable-free table: helpers.lua's command_from() probes fields like
@@ -107,12 +147,32 @@ hl = setmetatable({
 
 local config = os.getenv("HOME") .. "/.config/hypr/hyprland.lua"
 local file = io.open(config, "r")
+local dump_file = mode == "unbinds" and arg[3] or nil
 
-if file then
+if dump_file then
+  if file then file:close() end
+  for line in io.lines(dump_file) do
+    local keys, description = line:match("^([^\t#][^\t]*)\t(.*)$")
+    if keys then
+      if description_of[keys] == nil then
+        order[#order + 1] = keys
+      end
+      description_of[keys] = description
+    end
+  end
+elseif file then
   file:close()
+  -- A runaway loop in the config ends here instead of hanging apply.sh.
+  debug.sethook(function()
+    error("instruction limit exceeded")
+  end, "", 50000000)
   local ok, err = pcall(dofile, config)
+  debug.sethook()
   if not ok then
-    io.stderr:write("[keybind-scan] warning: config raised an error mid-scan: " .. tostring(err) .. "\n")
+    -- A partial scan is worse than none: every bind after the error would be
+    -- missing from it, so hypr.sh keeps the previous keybind files instead.
+    io.stderr:write("[keybind-scan] the config raised an error mid-scan, so the scan is incomplete: " .. tostring(err) .. "\n")
+    os.exit(1)
   end
 else
   io.stderr:write("[keybind-scan] " .. config .. " not found\n")

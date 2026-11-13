@@ -9,6 +9,25 @@ under a fake hl/o -- no interaction with the running Hyprland session, see
 the script itself) to enumerate every bind currently in effect: Omarchy
 defaults, the active theme, and the overrides just synced above.
 
+The stand-in it answers every Hyprland query with is Omarchy 4.5's own, from
+`omarchy-menu-keybindings`: comparisons, arithmetic and loops over it come
+out harmless, so the whole config runs. The scan's earlier stand-in raised on
+4.5's `qconsole.lua:127` (`mon.scale > 0`), which ended every scan from
+2026-11-06 to 2026-11-13 there, before the theme and every `~/.config/hypr`
+file, while it still exited 0. A config that raises now fails the scan
+(exit 1), and the apply keeps the previous keybind files instead of pruning
+from a partial list. The unbinds are computed from that same scan's output
+(`unbinds <allowlist> keybind-current.conf`), so the config is scanned once
+per apply.
+
+The scan sees the overrides' own binds too, and any it does not find in the
+allowlist get an `hl.unbind()` as well. That is harmless by position: the
+generated block sits in bindings.lua above the overrides that bind those
+chords again. The exception is window-switcher-bindings.lua, synced above the
+generated block, so its `SUPER + TAB`, `SUPER + SHIFT + TAB` and
+`SUPER + mouse:272` must stay listed in the allowlist, or the next apply
+unbinds them.
+
 Two files, two lifecycles:
   keybind-current.conf    regenerated from that scan on EVERY apply --
                            reference only, never hand-edit, diff it against
