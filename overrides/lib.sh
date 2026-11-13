@@ -101,7 +101,10 @@ sync_fenced() { # $1 target  $2 snippet-file  $3 marker-suffix
   local mark="$MARK"; [[ -n ${3:-} ]] && mark="$MARK: $3"
   local c='#'; [[ $1 == *.lua ]] && c='--'
   local open="$c >>> $mark >>>" close="$c <<< $mark <<<"
-  [[ -e $1 ]] || : >"$1"
+  # A new file needs its directory: ghostty.sh, for one, syncs into
+  # ~/.config/ghostty/config before its own mkdir, which failed on a fresh
+  # machine until 2026-11-13.
+  [[ -e $1 ]] || { mkdir -p "$(dirname "$1")"; : >"$1"; }
 
   # Where the markers are, matched as WHOLE LINES, not $mark as a substring.
   # $mark for a plain block ("cllpse-macos overrides") is a prefix of every
