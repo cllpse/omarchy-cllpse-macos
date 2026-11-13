@@ -1,9 +1,8 @@
 # omarchy-cllpse-macos
 
-Two Omarchy 4.0.4 themes (`quattro` branch) reproducing the macOS appearance, plus
-machine-level overrides and two plugins: a window switcher and a launcher.
-**`master` is stale at 3.8.5** and documents an incompatible theme format — do
-not read it.
+Two Omarchy 4.5 themes reproducing the macOS appearance, plus machine-level
+overrides and two plugins: a window switcher and a launcher. The work is on
+`main`; the `quattro` and `master` branches this file once named are gone.
 
 **Both plugins are submodules:** `omarchy-cllpse-plugin-switcher/` →
 [cllpse/omarchy-cllpse-plugin-switcher](https://github.com/cllpse/omarchy-cllpse-plugin-switcher),
@@ -86,7 +85,7 @@ colour files are produced from `colors.toml` on every theme-set. Omarchy strips
 ### App icons
 
 The Omarchy menu draws app rows as a plain `Image` with no recolouring
-(`Menu.qml:1253`). Vendor logos stay full-colour.
+(`plugins/menu/Menu.qml:1532` on 4.5). Vendor logos stay full-colour.
 
 `AppLibrary.iconSource()` consults its own index before the themed lookup, so
 `icon-theme` barely matters for apps. `$HOME/.icons` is the **first directory
@@ -137,7 +136,7 @@ FreeType autohints TrueType there regardless. Probe:
 
 ### `flea --default` takes Cmd+Shift+F
 
-Flea (AUR `flea-bin`) is the file manager. Its own `flea --default` appends a
+Flea (the `flea` package, in Omarchy's repo) is the file manager. Its own `flea --default` appends a
 keys block to the **end** of `bindings.lua` that rebinds SUPER+SHIFT+F (our
 Cmd+Shift+F → Ctrl+Shift+F forward) and SUPER+ALT+SHIFT+F (allowlist-pruned).
 It lands after our fences, so it wins on file position and the allowlist cannot
@@ -253,35 +252,37 @@ writes a form feed to the pty when OSC 133 says the cursor is at a prompt.
 after readline's own redraw and cannot move the prompt. New shells only.
 Probe: `bind -X | grep C-l` in a fresh Ghostty. See `overrides/bash/README.md`.
 
-## Unreachable on 4.0.4 — don't re-litigate
+## Unreachable on 4.5 — don't re-litigate
 
-These were checked against 4.0.4, not carried forward. The probes are named so
-the next bump is a re-run.
+Checked against 4.0.4 and re-run on 4.5.0-3 (2026-11-12). The probes are named
+so the next bump is a re-run.
 
-- **Bar font family:** `Style.qml` hardcodes `fontFamily = "monospace"`. Cannot
-  be done through config. Probe:
+- **Bar font family:** `Style.qml` hardcodes `fontFamily = "monospace"` ("the
+  family stays system-wide"). Cannot be done through config. Probe:
   `grep -n fontFamily /usr/share/omarchy/shell/Commons/Style.qml`
-
-- **Bar-only text/icon sizing:** `[bar] icon-font` / `icon-slot` /
-  `icon-canvas` / `status-slot` are read by `Style.bar` but never populated
-  by `applyShellValues` — dead keys.
 
 - **The whole `[launcher]` section** is a dead section. Omarchy's SUPER+SPACE is
   the **menu** plugin (`omarchy-menu`), so `shell.menu.toml` styles it — and
   here SUPER+SPACE is the supermenu, which binds the same `Color.menu` tokens. The
   `shell.launcher.toml` files are spliced into `shell.toml` and read by nobody.
 
-- **A third-party `menu` plugin never gets the shell's app library.**
-  `shell.qml`'s `manifestHasKind()` tests `Array.isArray(manifest.kinds)` on a
-  manifest that has been through the panel loader's Instantiator, which turns
-  the array into a V4Sequence (`indexOf` works, `Array.isArray` is false). The
-  supermenu runs its own `AppLibrary` instead. Probe:
-  `omarchy-shell shell call cllpse.supermenu stats "" | jq .sharedAppLibrary`
-
 - **Font size** is machine-level only: `~/.config/omarchy/shell.toml`
   `[font] base-size`. Themes must not touch it.
 
 - **`Style.qml` and `Color.qml` live in `shell/Commons/`, not `shell/Ui/`**.
+
+Two that 4.0.4 had are reachable on 4.5:
+
+- **Bar-only text/icon sizing:** `[bar] icon-font` / `icon-slot` /
+  `icon-canvas` / `icon-size` / `status-slot` are populated now
+  (`Style.qml:433-434`). On 4.0.4 `applyShellValues` never set them.
+
+- **A third-party `menu` plugin gets the shell's app library.** On 4.0.4
+  `shell.qml`'s `manifestHasKind()` tested `Array.isArray(manifest.kinds)` on a
+  manifest the panel loader's Instantiator had turned into a V4Sequence, which
+  never passed, so the supermenu built its own `AppLibrary`. The probe reports
+  `sharedAppLibrary: true` (68 entries) on 4.5:
+  `omarchy-shell shell call cllpse.supermenu stats "" | jq .sharedAppLibrary`
 
 ## Traps already hit
 

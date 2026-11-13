@@ -58,7 +58,7 @@ sudo pacman -S lsd ghostty yazi keyd python-secretstorage msedit
 sudo pacman -S cursor-bin                        # the `omarchy` repo, not `extra`
 omarchy-install-editor-vscode                    # optional, for the vscode step; first: it overwrites VS Code's settings.json
 yay -S bibata-cursor-theme-bin ytm-player        # AUR — pacman -S will NOT find these two
-omarchy pkg aur add flea-bin                     # AUR too — the file manager, step 7j
+omarchy pkg add flea                             # Omarchy's repo — the file manager, step 7j
 omarchy-install-service-tailscale                # step 7i: the daemon, the login, the operator bit
 yay -S ryzenadj                                  # step 10 — only on the Ryzen box it is gated on
 sudo pacman -S avr-gcc avr-libc dfu-programmer   # step 7k — only to build and flash the Twister's firmware
@@ -169,7 +169,7 @@ self-contained Omarchy theme:
 | `colors.toml` | The palette + `mode`. Drives every generated config, including the shell bar/menus/notifications. |
 | `shell.{bar,menu,launcher,notifications,tooltip,lock}.toml` | Per-section overrides spliced into the generated `shell.toml` — surface `background-alpha` (BUILD.md §6) for the blur set up in `overrides/`. |
 | `icons.theme` | dark → `Yaru-blue-dark`, light → `Yaru-blue` (dark was Yaru's orange `Yaru-dark` until 2026-11-13). Fed to `gsettings icon-theme` by `omarchy-theme-set-gnome`. |
-| `backgrounds/` | Wallpapers — macOS stock (Big Sur → Sequoia) plus macOS-styled community art; 29 dark / 34 light, **all lossless WebP**. Converted from PNG/JPG/HEIC with pixel-identical output (verified per file), which cut the set from 302 MB to 271 MB and made the six former `.heic` files usable — Omarchy's picker enumerates `jpg/jpeg/png/gif/bmp/webp` and never saw them. The `00` prefix on `00_HongdaeiMac.webp` is what makes it each theme's default (it was `00-umeda_wallpaper_desktop*.webp`, now `01-`): Omarchy has no default-background key and simply takes the sort-first file when switching into a theme. The light theme's Hongdae is the dark one moved onto `#F0EFEF` (opacity from how much lighter each pixel is than its flat `#181A1D`, lossless), not a conversion. |
+| `backgrounds/` | Wallpapers — macOS stock (Big Sur → Sequoia) plus macOS-styled community art; 33 dark / 34 light, **all lossless WebP**. Converted from PNG/JPG/HEIC with pixel-identical output (verified per file), which cut the set from 302 MB to 271 MB and made the six former `.heic` files usable — Omarchy's picker enumerates `jpg/jpeg/png/gif/bmp/webp` and never saw them. The `00` prefix on `00_HongdaeiMac.webp` is what makes it each theme's default (it was `00-umeda_wallpaper_desktop*.webp`, now `01-`): Omarchy has no default-background key and takes the sort-first file. Since 4.5 that is only the first time a theme is set on a machine: Omarchy then remembers each theme's last wallpaper (`~/.local/state/omarchy/theme-backgrounds/<theme>`) and returns to it, and setting the theme that is already active moves to the next file instead. The light theme's Hongdae is the dark one moved onto `#F0EFEF` (opacity from how much lighter each pixel is than its flat `#181A1D`, lossless), not a conversion. |
 | `unlock.png`, `preview-unlock.png` | Boot-splash (Plymouth) / SDDM login-screen logo, and its `omarchy plymouth switcher` picker thumbnail — a fixed multi-colour "OMARCHY" wordmark, hand-tuned per theme (close but not pixel-identical between dark/light). Applied separately from `omarchy theme set`: `omarchy plymouth set by theme <name>` (needs sudo). |
 | `unlock.svg` | Vector source for `unlock.png` — not read by Omarchy itself (Plymouth/SDDM only take the PNG), kept for editing/rescaling. Exact rect-per-pixel trace, not a smoothed vectorisation — see below. Regenerate after editing `unlock.png`; it does not stay in sync on its own. |
 | `preview.png` | Desktop-screenshot thumbnail for Omarchy's *main* theme picker — now distinct per theme. |
@@ -606,7 +606,7 @@ comm -23 <(pacman -Qqe | sort -u) \
 That prints every explicitly-installed package Omarchy's own lists do not
 contain — 35 here. Fifteen of them are this repo's dependencies and are covered in
 [`overrides/README.md`](overrides/README.md) (`avr-gcc`, `avr-libc`, `bibata-cursor-theme-bin`,
-`cursor-bin`, `dfu-programmer`, `flea-bin`, `ghostty`, `keyd`, `lsd`, `msedit`,
+`cursor-bin`, `dfu-programmer`, `flea`, `ghostty`, `keyd`, `lsd`, `msedit`,
 `python-secretstorage`, `ryzenadj`, `tailscale`, `yazi`, `ytm-player`). Four more — `cmake`, `ninja`,
 `qt6-connectivity`, `qt6-tools` — are build dependencies, not runtime ones:
 the `io.github.thisisgm.omapods` `setup` script pulls them in to compile the

@@ -281,7 +281,7 @@ Three facts drive the mapping:
 | border_size | `3` | asked for on 2026-10-16, one over Omarchy's default `2`, which shipped until then; the macOS hairline (`1`) is a weak focus cue in a tiling WM [chosen] |
 | gaps_in | `12` | Apple 8pt grid, `md` step [chosen] — widened from the `sm` step (`8`) for more breathing room between tiled windows |
 | gaps_out | `24` | 2× inner step, the grid's `xxl` step [chosen] — widened from `lg` (`16`) |
-| shadow range | `40` | large and soft [chosen] |
+| shadow range | `40` | large and soft [chosen]. *Not applied: shadow is off, Omarchy's `shadow.enabled = false`, which `looknfeel-decoration.lua` leaves alone; this row and the two below are the values to use if it is turned on* |
 | shadow offset | `0 8` | macOS shadows sit below the window [chosen] |
 | shadow colour | `rgba(00000040)` | [chosen] |
 | blur size / passes | `3` / `5` | effective spread ≈ size × 2^(passes−1), so ≈48 against ≈32 for section 5's own 8/3 [chosen]. Picked live on 2026-10-11 from `7` / `4` (≈56), via 8/4, 6/4 and 4/5 (≈64): a touch less blur, with the 5th pass's smoother falloff. The earlier walk found 12/4 (≈96), 10/4 and 8/4 washed the backdrop into a flat field, and 6/3 (≈24) lost the glass altogether. More passes rather than a larger size because for a given spread more passes at smaller size renders smoother — dual-Kawase widens by pushing sampling offsets apart, and large offsets artifact first |
@@ -330,7 +330,7 @@ The Omarchy column is [measured] from `shell.toml`; the macOS column is
 | bar | 1.0 | **1.0** [chosen] — opaque. 0.72 shipped first (the macOS menu bar is translucent over the wallpaper) and was taken to full opacity on request |
 | launcher | 0.95 | **1.0** [chosen] — opaque, tracking the menu below (0.85, matching Spotlight's translucency, was the original figure). *Inert on 4.0.4 either way: nothing reads `launcher.*`; the launcher is the menu plugin on `Color.menu.*`* |
 | launcher scrim | 0.5 | **0.25** [chosen] — matched to the menu scrim below. 0.35 shipped first (macOS dims the desktop only lightly, and a switcher was thought to want more separation than a menu); measured against the menu at 0.37 vs 0.22, the mismatch was visible and the two were aligned. *Inert either way: the switcher now binds `Color.menu.scrim` directly, so this section drives nothing* |
-| menu scrim | 1.0 | **0.25** — the menu and the window switcher share this value literally: the switcher binds `Color.menu.scrim`, so retuning here moves both. It has to stay readable enough to pick the window you are switching to. *The switcher's scrim is switched off for now (`showScrim` in its `Hud.qml`), so this currently reaches only the menu; the binding is kept and applies again the moment it is turned back on* |
+| menu scrim | 0.5 | **0.25** — the menu and the window switcher share this value literally: the switcher binds `Color.menu.scrim`, so retuning here moves both. It has to stay readable enough to pick the window you are switching to. *The switcher's scrim is switched off for now (`showScrim` in its `Hud.qml`), so this currently reaches only the menu; the binding is kept and applies again the moment it is turned back on* |
 | menu | 1.0 | **1.0** [chosen] — opaque. 0.92 ("near-opaque glass") shipped first and was taken to full opacity on request: SUPER+SPACE and the window switcher are read-at-a-glance surfaces, and at 0.92 whatever sits behind them reads through the text. Consequence: blur drew nothing on this surface, since an opaque pixel has nothing to blur through — and it was taken out of the blur rule, along with the window switcher and the supermenu that share its colours, because blurring a full-screen layer halved its animation frame rate (120 → 60 fps, measured on the switcher) |
 | tooltip | 0.97 | **1.0** [chosen] — opaque, via a `shell.tooltip.toml` added for this (0.97 was Omarchy's generated value, previously left alone as "already correct") |
 | notifications | 1.0 | **1.0** [chosen] — opaque, same reasoning as the menu (0.92 was the original figure). Blur is inert for it as a result |
@@ -378,10 +378,10 @@ Prefer scaling over hand-editing individual tokens.
 ### Corner radius
 
 Shell surfaces (menus, popovers) want ~12 — distinct from the window `rounding`
-of 26. Superseded on 4.0.4 [chosen]: the shell does not expose a corner-radius
+of 18. Superseded on 4.0.4 [chosen]: the shell does not expose a corner-radius
 config key at all. `Style.qml` reads `hyprctl getoption decoration:rounding` and
 slaves every surface to it, so shell and window radius are one value — the
-shipped 16 — and cannot be set apart.
+shipped 18 — and cannot be set apart.
 
 ---
 

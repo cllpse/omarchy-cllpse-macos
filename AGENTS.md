@@ -82,14 +82,22 @@ entry there rather than hand-editing the file.
 
 ## Update a theme's default background
 
-The default background is the first file in sorted order. To pin one:
+The default background is the first file in sorted order, and Omarchy 4.5
+uses it only when the theme has no remembered wallpaper: it keeps each theme's
+last one in `~/.local/state/omarchy/theme-backgrounds/<theme>` and returns to
+it, and setting the theme that is already active moves to the NEXT file. To
+pin one:
 
 1. Name it with a `00-` prefix: `00-default.webp`. Digits sort ahead of
    letters in both C and UTF-8 collation.
 2. Or drop a copy in `~/.config/omarchy/backgrounds/<theme>/` — that
    directory sorts before the theme's own `backgrounds/`.
 
-After renaming, run `omarchy theme set <name>` to publish.
+To see it on a machine that already used the theme, delete that theme's file
+under `theme-backgrounds/`, then switch into the theme from another one.
+`omarchy-theme-refresh` republishes the active theme in place and leaves the
+wallpaper alone (`OMARCHY_THEME_SKIP_BACKGROUND=1`); re-running
+`omarchy theme set` on it would advance the wallpaper.
 
 ## Edit a Hyprland config file
 
