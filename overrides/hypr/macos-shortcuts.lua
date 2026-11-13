@@ -421,6 +421,15 @@ end
 -- The live class is lowercase `figma-desktop`; matched loosely for the same
 -- reason looknfeel-decoration.lua's opacity rule is, since the AppImage has
 -- reported it both ways across versions.
+--
+-- With keyd's Figma layer on, which it is whenever Figma has focus (below),
+-- this bind never sees Figma at all: the layer makes Cmd BE Ctrl below the
+-- compositor, and `equal` / `minus` are not among its carve-outs (tab, q,
+-- space), so Figma receives Ctrl+= / Ctrl+- itself. The Figma branch here
+-- runs only with the layer off (keyd down). Whether Figma takes Ctrl+= as
+-- canvas or as Chromium UI zoom is not recorded (found 2026-11-13); if it is
+-- the UI, carving the two keys out of the layer lets this keep Cmd+= inert
+-- there, as the paragraph above intends.
 local function zoom(key)
   return function()
     if not active_window_class_matches("[Ff]igma") then
