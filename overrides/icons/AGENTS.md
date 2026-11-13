@@ -5,7 +5,7 @@ contract — what a file must look like, and which directory it belongs in. This
 file is how you find out *which* files are worth adding, and how to make a new
 one sit correctly beside the ones already here.
 
-**Ship the set as it is.** The 26 silhouettes in `icons/` and the 78 full-colour marks in `verbatim/` — and the same 104
+**Ship the set as it is.** The 19 silhouettes in `icons/` and the 85 full-colour marks in `verbatim/` — and the same 104
 ones in the switcher submodule — are aligned and committed. Do not run a bulk
 pass over either. Everything below applies to
 marks you are **adding**; a sweep that "fixes" the existing set is how `hunk`
@@ -44,7 +44,7 @@ here; elsewhere the last two come from the plugin's `icons/`.
 
 | consumer | key | example (and where it lives) |
 |---|---|---|
-| Omarchy menu (app rows) | the desktop entry's `Icon=` | `org.gnome.DiskUtility.svg` — `icons/`, here |
+| Omarchy menu (app rows) | the desktop entry's `Icon=` | `cups.svg` — `icons/`, here |
 | Switcher tile | the **window class**, then the `Icon=` of the desktop entry naming that class | `co.anysphere.cursor.svg` — `verbatim/` here, via `~/.icons/cllpse-color/apps/` |
 | Switcher terminal icon | the **command name**, after the switcher's alias file | `hunk.svg` — `verbatim/` here, via `~/.icons/cllpse-color/apps/` |
 
@@ -57,8 +57,8 @@ cannot recolour anything, so it needs the repainted copies `app-icons.sh` writes
 out of `icons/`.
 
 **The full-colour marks are in this repository too, so a colour mark is added
-twice.** `verbatim/` here holds 78 of them; the switcher submodule,
-`omarchy-cllpse-plugin-switcher/icons/`, holds the same 78 among all 104 it ships
+twice.** `verbatim/` here holds 85 of them; the switcher submodule,
+`omarchy-cllpse-plugin-switcher/icons/`, holds the same 85 among all 104 it ships
 for its own tiles. `app-icons.sh` copies the one here verbatim into
 `~/.icons/cllpse-color/apps/` so the menu gets the mark too — and on this machine
 the switcher finds that copy before the plugin's own, so a mark refitted in the
@@ -243,7 +243,11 @@ step* above.
   repainted to the theme `foreground`, which the switcher reads too, through
   `~/.icons/cllpse-flat/apps/`.
 - **`verbatim/`, here** — the mark only reads in its own colours
-  (`figma-desktop`, `claude-code`, `youtube-music`). Synced verbatim to
+  (`figma-desktop`, `claude-code`, `youtube-music`). Seven moved here from
+  `icons/` on 2026-11-13, because the repaint flattened them into solid
+  shapes: `omawrite` and `omacalc` (a full-canvas dark square under the glyph),
+  `obs`, `com.obsproject.Studio` and `moonlight` (two-tone discs),
+  `org.gnome.DiskUtility` (multi-tone) and `opencode` (drawn through a mask). Synced verbatim to
   `~/.icons/cllpse-color/apps/`, where the switcher finds it before its own copy.
 
 One name, one directory, never both — the switcher checks the repainted index
