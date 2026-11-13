@@ -583,6 +583,8 @@ differences above are the ones to check by hand.
 
 ## Follow-ups `apply.sh` can't do live
 
+The end of every run prints the ones for the steps it ran, under "Done. Follow-ups:" (until 2026-11-13 only the Btrfs step printed them, all of them).
+
 - **`omarchy-restart-shell`** for `OMARCHY_MENU_FONT` and `QML_DISABLE_DISTANCEFIELD` in the shell: Hyprland's own children see `hl.env` after the step-8c reload. Apps launched through uwsm read the systemd user environment, which only a **log out / back in** updates. (The `looknfeel.lua` decoration block — rounding, blur — picks up on the theme-set reload in step 8; the Omarchy shell re-reads what it mirrors on that same `omarchy theme set`, or `omarchy-restart-shell`.)
 - **Quit Ghostty entirely** (it is one process, so its last window) and relaunch other GTK4 apps for `GDK_WAYLAND_DISABLE`, which gives them back Hyprland's blur. Hyprland's children see it after the step-8c reload; D-Bus-activated apps after a **log out / back in**.
 - **Open a new shell** for the `fzf` colours.
@@ -633,7 +635,7 @@ differences above are the ones to check by hand.
 - **The CPU power limits (10) are live the moment the step runs**, and reapplied at boot and on resume — `ryzenadj` writes to the SMU at runtime and its settings persist across neither, which is the whole reason the unit exists rather than a line in a login script. Check them with `systemctl status ryzen-tdp`, or read them back with no root at all from `/sys/kernel/ryzen_smu_drv/pm_table` (STAPM limit, STAPM value, PPT fast limit, PPT fast value, PPT slow limit, PPT slow value — little-endian floats, in that order) if the `ryzen_smu` module is loaded. A `oneshot` that has already run shows as `inactive (dead)`; that is success, not failure.
 - **The TV's DSC bit rate (10b) is live the moment the step runs**: the bpp write flags the output for a re-modeset on the next frame, so the TV blanks once. It is reapplied at every boot, and only a reboot loses it: amdgpu keeps it in RAM per connector, through suspend and the TV going off and on. `sudo cllpse-dsc-bpp status` reads the rate the adapter decodes at. While it is set, 4K144 and 4K165 do not fit the link and amdgpu rejects them, so run `sudo cllpse-dsc-bpp off` before trying either, and `on` after.
 - **Step 11's `zstd:1` applies to NEW writes only.** A mount option is not a property of the data — existing extents keep whatever level they were written at until something rewrites them. `btrfs filesystem defragment -r -czstd` would rewrite them and is deliberately *not* run: on a filesystem with Snapper snapshots it unshares extents and can multiply disk usage. Reads are unaffected either way, since zstd decompression speed is essentially level-independent.
-- **The boot splash / login screen needs its own command, deliberately not run by `apply.sh`'s main flow**: `omarchy plymouth set by theme omarchy-cllpse-theme-dark` (or `-light`), which needs sudo. Step 8 prints this as a reminder.
+- **The boot splash / login screen needs its own command, deliberately not run by `apply.sh`'s main flow**: `omarchy plymouth set by theme omarchy-cllpse-theme-dark` (or `-light`), which needs sudo. A run that includes the theme step prints this as a reminder.
 
 ## Contents
 

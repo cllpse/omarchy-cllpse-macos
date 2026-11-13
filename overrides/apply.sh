@@ -375,40 +375,60 @@ if [[ -f /etc/fstab ]] && grep -qE '^[^#]*[[:space:]]btrfs[[:space:]].*compress=
   fi
 fi
 
-echo
-say "Done. Follow-ups:"
-echo "    • omarchy-restart-shell for OMARCHY_MENU_FONT + QML_DISABLE_DISTANCEFIELD (relogin for apps launched through uwsm)"
-echo "    • quit Ghostty (its last window) and relaunch GTK4 apps for GDK_WAYLAND_DISABLE (blur)"
-echo "    • open a new shell for the fzf colours"
-echo "    • restart Ghostty / Foot windows for SF Mono + slight hinting"
-echo "    • relaunch running GTK / Qt / Chromium / Chrome / Electron apps for the SF autohint"
-echo "    • light theme:  omarchy theme set omarchy-cllpse-theme-light"
-echo "    • the spellcheck/translate/password/autofill/Print/Cast/QR policy (9)"
-echo "      already refreshed live if Chromium was running — no relaunch needed"
-echo "    • Chromium's theme extension (9b) follows every theme set from now on;"
-echo "      the light/dark swap is live, a changed colors.toml lands on restart"
-echo "    • Figma's Cmd+click / Cmd+scroll / Ctrl+C (eyedropper) work now — the focus"
-echo "      hook reaches keyd through newgrp, since a granted group never reaches a"
-echo "      (the systemd user manager outlives a logout; only a reboot reseeds it)."
-echo "    • Btrfs zstd:1 (11) applies to NEW writes only — existing extents keep"
-echo "      the level they were written at, and defragmenting to rewrite them"
-echo "      would unshare Snapper's snapshot extents, so it is not done here"
-if _want ryzen; then
-  echo "    • CPU power limits (10) are live now and reapplied at boot and on resume;"
-  echo "      systemctl status ryzen-tdp, values in /etc/default/ryzen-tdp"
-else
-  echo "    • CPU power limits (10) are opt-in and were not part of this run:"
-  echo "      apply.sh ryzen"
-fi
-if _want dsc; then
-  echo "    • the TV's DSC bit rate (10b) is set now and again at every boot;"
-  echo "      sudo cllpse-dsc-bpp status, values in /etc/default/cllpse-dsc"
-else
-  echo "    • the TV's DSC bit rate (10b) is opt-in and was not part of this run:"
-  echo "      apply.sh dsc"
-fi
-echo "    • boot splash / login screen (needs sudo, not run by this script):"
-echo "        omarchy plymouth set by theme omarchy-cllpse-theme-dark   # or -light"
+}
+
+# What a run leaves for you to do, for the steps it ran. This sat at the end of
+# step_btrfs until 2026-11-13, so it printed only when that step ran -- which a
+# full run's last step did, and `apply.sh btrfs` alone did as well, in full.
+_followups() {
+  local lines=() full=1 id
+  # A full run is every step --all would pick; only it gets the opt-in reminders.
+  while IFS= read -r id; do _want "$id" || { full=0; break; }; done < <(_auto_ids)
+  _want hypr && lines+=(
+    "omarchy-restart-shell for OMARCHY_MENU_FONT + QML_DISABLE_DISTANCEFIELD (relogin for apps launched through uwsm)"
+    "quit Ghostty (its last window) and relaunch GTK4 apps for GDK_WAYLAND_DISABLE (blur)")
+  _want bash && lines+=("open a new shell for the fzf colours")
+  { _want ghostty || _want monospace || _want hinting; } && lines+=("restart Ghostty / Foot windows for SF Mono + slight hinting")
+  _want fontconfig && lines+=("relaunch running GTK / Qt / Chromium / Chrome / Electron apps for the SF autohint")
+  _want theme && lines+=(
+    "light theme:  omarchy theme set omarchy-cllpse-theme-light"
+    "boot splash / login screen (needs sudo, not run by this script):"
+    "    omarchy plymouth set by theme omarchy-cllpse-theme-dark   # or -light")
+  _want chromium-policy && lines+=(
+    "the spellcheck/translate/password/autofill/Print/Cast/QR policy (9)"
+    "  already refreshed live if Chromium was running — no relaunch needed")
+  _want chromium-theme && lines+=(
+    "Chromium's theme extension (9b) follows every theme set from now on;"
+    "  the light/dark swap is live, a changed colors.toml lands on restart")
+  _want keyd && lines+=(
+    "Figma's Cmd+click / Cmd+scroll / Ctrl+C (eyedropper) work now — the focus"
+    "  hook reaches keyd through newgrp until a reboot gives the session the"
+    "  group (the systemd user manager outlives a logout; only a reboot reseeds it).")
+  _want btrfs && lines+=(
+    "Btrfs zstd:1 (11) applies to NEW writes only — existing extents keep"
+    "  the level they were written at, and defragmenting to rewrite them"
+    "  would unshare Snapper's snapshot extents, so it is not done here")
+  if _want ryzen; then
+    lines+=("CPU power limits (10) are live now and reapplied at boot and on resume;"
+            "  systemctl status ryzen-tdp, values in /etc/default/ryzen-tdp")
+  elif (( full )); then
+    lines+=("CPU power limits (10) are opt-in and were not part of this run:"
+            "  apply.sh ryzen")
+  fi
+  if _want dsc; then
+    lines+=("the TV's DSC bit rate (10b) is set now and again at every boot;"
+            "  sudo cllpse-dsc-bpp status, values in /etc/default/cllpse-dsc")
+  elif (( full )); then
+    lines+=("the TV's DSC bit rate (10b) is opt-in and was not part of this run:"
+            "  apply.sh dsc")
+  fi
+  (( ${#lines[@]} )) || return 0
+  echo
+  say "Done. Follow-ups:"
+  local l
+  for l in "${lines[@]}"; do
+    if [[ $l == ' '* ]]; then echo "    $l"; else echo "    • $l"; fi
+  done
 
 }
 
@@ -814,3 +834,4 @@ for s in "${STEPS[@]}"; do
 done
 _current=""
 (( _ran == ${#STEPS[@]} )) || say "ran $_ran of ${#STEPS[@]} steps"
+_followups
