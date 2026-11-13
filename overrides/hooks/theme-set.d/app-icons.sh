@@ -193,8 +193,25 @@ for f in "$FLAT_IN"/*.svg; do
   # Both quote styles: Inkscape-authored SVGs use single quotes throughout,
   # and a rule written only for double quotes silently leaves those
   # unrecoloured, which on a matching theme looks like the icon vanished.
+  #
+  # The CSS form of none (`fill:none`, in a style attribute or a <style>
+  # block) is parked the same way. Until 2026-11-13 only the attribute form
+  # was, so cups, jq, fcitx and DiskUtility had their outlines filled solid.
+  #
+  # A <mask> keeps its own paint: it is luminance, white showing what it
+  # covers, so repainting its white with the foreground showed the icon
+  # through it at the foreground's lightness (opencode at about 15% on the
+  # light theme). The awk below puts each <mask>...</mask> on lines of its
+  # own and renames the paint properties inside it out of the rules' reach;
+  # the last two rules name them back.
+  sed -e 's/<mask[ >]/\n&/g' -e 's|</mask>|&\n|g' "$f" |
+  awk '/<mask[ >]/ && !/<mask[^>]*\/>/ { m = 1 }
+       m { gsub(/fill/, "__MASKF__"); gsub(/stroke/, "__MASKS__") }
+       /<\/mask>/ { m = 0 }
+       { print }' |
   sed -e 's/fill="none"/__KEEPF__/g;      s/fill='"'"'none'"'"'/__KEEPF__/g' \
       -e 's/stroke="none"/__KEEPS__/g;    s/stroke='"'"'none'"'"'/__KEEPS__/g' \
+      -e 's/fill:[[:space:]]*none/__KEEPFC__/g; s/stroke:[[:space:]]*none/__KEEPSC__/g' \
       -e "s/fill=\"[^\"]*\"/fill=\"$fg\"/g" \
       -e "s/fill='[^']*'/fill='$fg'/g" \
       -e "s/stroke=\"[^\"]*\"/stroke=\"$fg\"/g" \
@@ -203,7 +220,9 @@ for f in "$FLAT_IN"/*.svg; do
       -e "s/stroke:[^;}\"'<]*/stroke:$fg/g" \
       -e 's/__KEEPF__/fill="none"/g' \
       -e 's/__KEEPS__/stroke="none"/g' \
-      "$f" >"$OUT/$name.svg"
+      -e 's/__KEEPFC__/fill:none/g;       s/__KEEPSC__/stroke:none/g' \
+      -e 's/__MASKF__/fill/g;             s/__MASKS__/stroke/g' \
+      >"$OUT/$name.svg"
 
   # An SVG that carries no paint at all -- simple-icons ships exactly this,
   # a bare <path d="..."/> -- has nothing for the rules above to rewrite, and

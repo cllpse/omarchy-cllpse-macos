@@ -57,8 +57,13 @@ theme's `foreground`, which is what keeps the light and dark themes consistent
 without you keeping two copies.
 
 - **SVG** — every `fill` and `stroke` is rewritten to the theme colour.
-  `fill="none"` is preserved, so an outline-only shape stays an outline.
-  Gradients and `url(#…)` paints are replaced by the flat colour.
+  `none` is preserved, as an attribute (`fill="none"`) or as CSS
+  (`fill:none`, in a `style` attribute or a `<style>` block), so an
+  outline-only shape stays an outline. The CSS form was repainted until
+  2026-11-13. Gradients and `url(#…)` paints are replaced by the flat colour.
+- **SVG with a `<mask>`** — the mask keeps its own paint. A mask is luminance,
+  so its white repainted to a dark foreground would show the icon at that
+  lightness (about 15%) instead of whole.
 - **SVG with a `<style>` block** — CSS class fills (`.st0{fill:#0acf83}`) are
   rewritten too, so a vector exported from a design tool works as-is.
 - **SVG with no paint at all** — simple-icons and similar ship a bare
