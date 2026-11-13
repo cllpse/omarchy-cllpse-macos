@@ -454,11 +454,16 @@ hl.layer_rule({
 --
 -- Hyprland fades a layer surface as it maps (`fadeLayersIn`, 60.6ms on
 -- almostLinear at our speeds), but Omarchy opts its own panels out of it:
--- `default/hypr/apps/omarchy-shell.lua:5` for the bar and :10 for
+-- `default/hypr/apps/omarchy-shell.lua:5` for the bar and :12 for
 -- ^(omarchy-menu|omarchy-image-selector|omarchy-emojis|omarchy-clipboard|
--- omarchy-keyboard-panel)$. That left the panels snapping in while
--- notifications, the OSD, polkit and reminders -- which are NOT in that list --
--- faded, so the shell was inconsistent with itself.
+-- omarchy-keyboard-panel|omarchy-osd|omarchy-reminders|omarchy-network-qr|
+-- omarchy-dock|omarchy-dock-apps)$. On 4.0.x that list ended at the keyboard
+-- panel, which left the panels snapping in while notifications, the OSD,
+-- polkit and reminders faded, so the shell was inconsistent with itself, and
+-- this rule gave the panels the fade the rest had. 4.5 added the OSD,
+-- reminders, the Wi-Fi QR code and the dock, so those snap in again while the
+-- panels fade. That is left as Omarchy has it, by the owner's choice
+-- (2026-11-13). Notifications and polkit still fade.
 --
 -- A later rule wins, so this is re-enabled here rather than by editing
 -- Omarchy's file: layer rules accumulate, and ours load after the defaults
