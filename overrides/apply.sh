@@ -381,9 +381,8 @@ fi
 # step_btrfs until 2026-11-13, so it printed only when that step ran -- which a
 # full run's last step did, and `apply.sh btrfs` alone did as well, in full.
 _followups() {
-  local lines=() full=1 id
-  # A full run is every step --all would pick; only it gets the opt-in reminders.
-  while IFS= read -r id; do _want "$id" || { full=0; break; }; done < <(_auto_ids)
+  local lines=() full=0
+  _full_run && full=1   # only a full run gets the opt-in reminders
   _want hypr && lines+=(
     "omarchy-restart-shell for OMARCHY_MENU_FONT + QML_DISABLE_DISTANCEFIELD (relogin for apps launched through uwsm)"
     "quit Ghostty (its last window) and relaunch GTK4 apps for GDK_WAYLAND_DISABLE (blur)")
@@ -536,7 +535,6 @@ STEPS=(
 # `figma/figma.sh` and any other caller keep working unchanged. With a
 # terminal and no arguments you get the picker, whose first entry is Everything.
 
-_field() { printf '%s\n' "${STEPS[@]}" | awk -F'|' -v k="$1" -v n="$2" '$1==k{print $n}'; }
 _ids()   { printf '%s\n' "${STEPS[@]}" | cut -d'|' -f1; }
 # What a bare --all runs: everything except the opt-in steps. figma reaches
 # the NETWORK and installs an application, which apply.sh otherwise never
@@ -647,6 +645,8 @@ choose_steps() {
   for s in "${STEPS[@]}"; do
     IFS='|' read -r id note label _ _ <<<"$s"
     [[ $note == auto || $id == bar || $id == figma ]] && continue
+    # A label that already says it ("… (sudo)") does not get the note again.
+    [[ $label == *"($note)" ]] && note=
     menu+=("$(printf '%-18s %s%s' "$id" "$label" "${note:+  ($note)}")")
   done
 
@@ -683,8 +683,11 @@ SELECTED=()
 case "${1:-}" in
   -h|--help) usage; exit 0 ;;
   -l|--list) list_steps; exit 0 ;;
-  -a|--all)  mapfile -t SELECTED < <(_auto_ids) ;;
-  --look)    mapfile -t SELECTED < <(_look_ids) ;;
+  -a|--all|--look)
+    # Alone: `--look bat` ran the look set and dropped bat without a word.
+    (( $# == 1 )) || { printf '%s takes no step ids; run those on their own\n' "$1" >&2; exit 2; }
+    if [[ $1 == --look ]]; then mapfile -t SELECTED < <(_look_ids); else mapfile -t SELECTED < <(_auto_ids); fi
+    ;;
   "")
     if [[ -t 0 && -t 1 ]]; then
       mapfile -t SELECTED < <(choose_steps)
@@ -696,6 +699,7 @@ case "${1:-}" in
   -*) printf 'unknown option: %s\n\n' "$1" >&2; usage >&2; exit 2 ;;
   *)
     for a in "$@"; do
+      [[ $a == -* ]] && { printf 'options come first and alone: %s\n' "$a" >&2; exit 2; }
       if _ids | grep -qxF -- "$a"; then SELECTED+=("$a")
       else printf 'unknown id: %s (see --list)\n' "$a" >&2; exit 2; fi
     done
@@ -720,6 +724,10 @@ esac
 # repeats because a prerequisite can have its own.
 _needs_of() { printf '%s\n' "${STEPS[@]}" | awk -F'|' -v k="$1" '$1==k{print $5}' | tr ',' '\n'; }
 _want() { local x; for x in "${SELECTED[@]}"; do [[ $x == "$1" ]] && return 0; done; return 1; }
+# Every step --all would pick is selected: a full run, however it was asked for.
+# The checks below compared the selection with ${#STEPS[@]}, which --all never
+# matched, since it leaves the five opt-in steps out (until 2026-11-13).
+_full_run() { local id; while IFS= read -r id; do _want "$id" || return 1; done < <(_auto_ids); }
 
 _expand_needs() {
   local added=1 id n
@@ -775,7 +783,7 @@ _touches_hypr() {
   done
   return 1
 }
-if (( ${#SELECTED[@]} )) && (( ${#SELECTED[@]} != ${#STEPS[@]} )) && _touches_hypr; then
+if (( ${#SELECTED[@]} )) && ! _full_run && _touches_hypr; then
   SELECTED+=(hypr-reload)
 fi
 
@@ -789,7 +797,7 @@ _dedupe
 # and letting a menu reorder them would be a silent way to break a run.
 # Say what the batch is before running it, in the order it will run, so a
 # multi-select that was misread is obvious before anything is written.
-if (( ${#SELECTED[@]} != ${#STEPS[@]} )); then
+if ! _full_run; then
   _plan=()
   for s in "${STEPS[@]}"; do
     IFS='|' read -r id _ _ _ _ <<<"$s"
@@ -831,5 +839,5 @@ for s in "${STEPS[@]}"; do
   _ran=$((_ran+1))
 done
 _current=""
-(( _ran == ${#STEPS[@]} )) || say "ran $_ran of ${#STEPS[@]} steps"
+_full_run || say "ran $_ran of ${#STEPS[@]} steps"
 _followups
