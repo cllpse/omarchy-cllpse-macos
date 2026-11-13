@@ -61,6 +61,16 @@ mkdir -p "$STATE"
 T3CODE_APPIMAGE="$HOME/.local/share/t3code/T3-Code.AppImage"
 t3code_installed() { [[ -f $T3CODE_APPIMAGE ]] || command -v t3code >/dev/null 2>&1; }
 
+# Over ssh the session's HYPRLAND_INSTANCE_SIGNATURE is not in the environment,
+# and hyprctl then finds no Hyprland: step 8c said "no running Hyprland" and
+# the DSC step could not read the mode, with Hyprland up the whole time (until
+# 2026-11-13). Take the running instance's, as `hyprctl --instance 0` would.
+if [[ -z ${HYPRLAND_INSTANCE_SIGNATURE:-} ]] && command -v hyprctl >/dev/null 2>&1; then
+  _sig=$(hyprctl instances -j 2>/dev/null | jq -r '.[0].instance // empty' 2>/dev/null || true)
+  [[ -n $_sig ]] && export HYPRLAND_INSTANCE_SIGNATURE=$_sig
+  unset _sig
+fi
+
 say()  { printf '\033[34m▸\033[0m %s\n' "$*"; }
 skip() { printf '  \033[2m– %s\033[0m\n' "$*"; }
 # Keeps $1 as it was before apply.sh first changed it, as $1.pre-cllpse, for
