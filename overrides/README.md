@@ -735,6 +735,7 @@ omarchy/shell-bar.json        the recorded bar: widget layout, centerAnchor, dis
 icons/icons/              app icons REPAINTED to the theme: <Icon=>.svg placed by hand; see its README for the naming + silhouette contract
 icons/verbatim/           full-colour marks copied UNTOUCHED; same 85 the switcher plugin ships, kept in step by hand
 hooks/post-update.d/cllpse-macos-repair.sh  after an omarchy update, puts back the recorded links (lib.sh's link_recorded) that went missing
+hooks/font-set.d/cllpse-monospace.sh  after `omarchy font set`, rewrites fonts.conf's monospace rule so a mono font an app names stays first; linked by the fontconfig step
 hooks/post-boot.d/cllpse-bar-layout.sh  restores the declared bar layout once per session (`omarchy.sh --bar-only`), since the bar is drag-reorderable
 hooks/theme-set.d/app-icons.sh  syncs icons/icons/ into ~/.icons/cllpse-flat/apps/ in the active theme's foreground, on every theme switch; ALSO copies icons/verbatim/ untouched into ~/.icons/cllpse-color/apps/ so the menu gets the full-colour marks
 ```

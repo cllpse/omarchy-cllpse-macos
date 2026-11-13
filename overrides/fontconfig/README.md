@@ -1,7 +1,8 @@
 # fontconfig
 
 Two drop-ins: point the UI font at SF Pro, and hint the SF faces with FreeType's
-autohinter.
+autohinter. And a `font-set` hook that keeps the monospace font off the mono
+fonts an app names ([The monospace rule](#the-monospace-rule)).
 
 Hinting is the system's `hintslight`, from `/etc/fonts/conf.d/10-hinting-slight.conf`.
 Until 2026-10-12 a third drop-in here, `11-cllpse-macos-hinting.conf`, forced
@@ -62,3 +63,34 @@ What the autohinter reaches, and what it doesn't:
   and Comic Code is hinted), Kitty (hardcoded).
 
 Scripts: [`fontconfig.sh`](fontconfig.sh) — runnable on its own; [`../apply.sh`](../apply.sh) owns the order.
+
+## The monospace rule
+
+`omarchy font set` (Style ▸ Font) writes `~/.config/fontconfig/fonts.conf` with
+one rule: the chosen family, `prepend_first`, on any request whose family list
+holds `monospace`. `48-guessfamily.conf` appends `monospace` to every request
+whose family name contains "mono", so that rule put the chosen font at the head
+of those lists too. Atkinson Hyperlegible Mono, a JetBrainsMono named outright,
+any "…Mono" an app asked for, all rendered as SF Mono (found 2026-10-27).
+
+The fix was a hand edit of `fonts.conf` until 2026-11-13, which the next font
+set, or a fresh machine's first apply, wrote back to the stock rule. Now
+[`../hooks/font-set.d/cllpse-monospace.sh`](../hooks/font-set.d/cllpse-monospace.sh)
+writes it after every font set (`omarchy-font-set` ends with
+`omarchy-hook font-set`), and `fontconfig.sh` links it and runs it once. A
+`conf.d` drop-in could not do this: `50-user.conf` loads `conf.d` before
+`fonts.conf`, so `fonts.conf` would still win.
+
+The hook's two rules, both `prepend`, which never inserts at the head:
+`50-omarchy.conf` has already assigned `monospace` to Omarchy's default
+(JetBrainsMono Nerd Font in 4.5; the hook reads it from that file) by the
+time `fonts.conf` loads, so the chosen font goes just before that family, and
+before any `monospace` left in the list. An app that names another installed
+mono font keeps it. Checked against fc-match with the hook's output:
+`monospace` and `JetBrainsMono Nerd Font` give SF Mono, Atkinson Hyperlegible
+Mono gives itself, the same as the hand edit, whose rules the hook writes
+unchanged for SF Mono.
+
+revert.sh removes the hook's link before it resets the font, so the reset
+writes Omarchy's own rule.
+

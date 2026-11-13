@@ -109,6 +109,10 @@ rm -f ~/.config/fontconfig/conf.d/11-cllpse-macos-hinting.conf ~/.config/fontcon
 # which is all it needs to rescan; `-f` would rebuild every cache.
 fc-cache >/dev/null 2>&1
 
+# The monospace hook goes first: `omarchy font set` below runs the font-set
+# hooks, and ours would rewrite the fonts.conf it writes (fontconfig/README.md).
+[[ -L ~/.config/omarchy/hooks/font-set.d/cllpse-monospace.sh ]] && rm -f ~/.config/omarchy/hooks/font-set.d/cllpse-monospace.sh
+
 # Undo the font, don't pick one. Omarchy has no `font reset`, so there are only
 # two honest options: put back the font this machine had before apply.sh ran
 # (recorded then, in $STATE/previous-font), or — with nothing recorded — delete

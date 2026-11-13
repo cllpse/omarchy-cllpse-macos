@@ -54,6 +54,7 @@ Today's links, all through `link_recorded`, from:
 - `ytm/ytm.sh`: the hook and `themed/ytm-player.toml.tpl`
 - `t3code/t3code.sh`: `themed/t3code.json.tpl`
 - `omarchy/omarchy.sh`: `post-boot.d/cllpse-bar-layout.sh`
+- `fontconfig/fontconfig.sh`: `font-set.d/cllpse-monospace.sh`
 - `hooks/hooks.sh`: this hook
 - `apply.sh`: both themes and both plugins
 
