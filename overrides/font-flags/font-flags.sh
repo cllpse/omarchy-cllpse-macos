@@ -15,9 +15,14 @@ FLAG_FILES=(
   ~/.config/chrome-flags.conf           # Google Chrome (/usr/bin/google-chrome-stable)
   ~/.config/code-flags.conf             # VS Code (/usr/bin/code)
   ~/.config/claude-desktop-flags.conf   # Claude (/usr/bin/claude-desktop)
-  ~/.config/t3code-flags.conf           # T3 Code (/usr/bin/t3code)
   ~/.config/electron-flags.conf         # system Electron: Cursor (electron42), Obsidian (electron43)
 )
+# T3 Code's flags file is read only by the t3code-bin package's launcher. The
+# AppImage Omarchy 4.5 installs reads none, so its flag goes into its launcher
+# entry instead (applications/README.md (3)).
+if [[ -x /usr/bin/t3code ]]; then
+  FLAG_FILES+=(~/.config/t3code-flags.conf)  # T3 Code, the package (/usr/bin/t3code)
+fi
 
 say "Chrome + Electron apps: --disable-font-subpixel-positioning"
 for f in "${FLAG_FILES[@]}"; do

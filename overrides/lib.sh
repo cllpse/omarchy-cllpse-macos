@@ -5,8 +5,10 @@
 # (`overrides/cursor/cursor.sh`) as well as from apply.sh, which sources this
 # once and then calls them in order. Sourcing twice is harmless.
 #
-# What a caller gets: OVERRIDES, REPO, MARK, STATE, and say/skip/backup/
-# fenced_body/sync_fenced/record_prior/link_recorded. The per-folder scripts set
+# What a caller gets: OVERRIDES, REPO, MARK, STATE, T3CODE_APPIMAGE, and
+# say/skip/backup/fenced_body/sync_fenced/record_prior/link_recorded/
+# t3code_installed, plus the Btrfs pair fstab_set_btrfs_compress/
+# btrfs_remount_compress. The per-folder scripts set
 # HERE="$OVERRIDES" -- overrides/, not their own folder -- so their paths read
 # as they did when all of this lived in apply.sh; one that needs its OWN
 # directory computes it itself.
@@ -51,6 +53,13 @@ MARK='cllpse-macos overrides'
 # runnable on its own, so neither the path nor the helper can live in apply.sh.
 STATE="$HOME/.local/state/cllpse-macos"
 mkdir -p "$STATE"
+
+# T3 Code is the self-updating AppImage Omarchy 4.5 installs, which is what
+# Omarchy's own menu tests for, or the t3code-bin package that the AppImage
+# replaced (migration 1792345511). Until 2026-11-13 the steps asked for a `t3code`
+# command only, which the AppImage does not put on PATH, so they skipped.
+T3CODE_APPIMAGE="$HOME/.local/share/t3code/T3-Code.AppImage"
+t3code_installed() { [[ -f $T3CODE_APPIMAGE ]] || command -v t3code >/dev/null 2>&1; }
 
 say()  { printf '\033[34m▸\033[0m %s\n' "$*"; }
 skip() { printf '  \033[2m– %s\033[0m\n' "$*"; }

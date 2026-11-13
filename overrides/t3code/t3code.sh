@@ -9,7 +9,7 @@ source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/lib.sh"
 HERE="$OVERRIDES"
 
 # See README.md
-if command -v t3code >/dev/null 2>&1; then
+if t3code_installed; then
   say "T3 Code -> ~/.config/omarchy/themed/t3code.json.tpl (every colour from the theme)"
   mkdir -p ~/.config/omarchy/themed
   link_recorded "$HERE/themed/t3code.json.tpl" ~/.config/omarchy/themed/t3code.json.tpl

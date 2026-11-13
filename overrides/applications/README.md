@@ -59,6 +59,22 @@ first (`../icons/AGENTS.md`). If the package ever declares the right class
 itself, the step says so and the section can go. revert.sh restores a prior
 copy or removes ours.
 
+**Omarchy 4.5 replaced the package with the app's AppImage** (migration
+1792345511), which updates itself. Omarchy's installer writes the entry at
+`~/.local/share/applications/t3code.desktop`, the path ours used to shadow the
+package's from, again with `StartupWMClass=t3code`. The app still names its
+window `com.t3tools.T3Code`: 0.1.7 calls
+`app.setDesktopName("com.t3tools.T3Code.desktop")` on Linux (read from its
+`app.asar` on 2026-11-13). So the step now corrects Omarchy's entry in place,
+the class line plus `--disable-font-subpixel-positioning` before `%U` in
+`Exec`, because the AppImage reads no flags file
+([`../font-flags/`](../font-flags/README.md)). The first run backs Omarchy's
+entry up, and revert.sh puts it back. The package-era run left a no-prior
+marker on that path (2026-10-16 here), which would have had revert.sh delete
+Omarchy's entry. The step drops the marker when the file under it is not
+ours, and revert.sh ignores it when the file is Omarchy's AppImage entry with
+no backup beside it.
+
 ## From the step table
 
 Figma Desktop's launcher entry. The app regenerates its own entry on every
@@ -79,6 +95,7 @@ extraction deletes it
 
 T3 Code's entry, with the class it actually uses (`StartupWMClass=com.t3tools.T3Code`
 against the package's `t3code`), derived from the package's own entry on every
-run (§3).
+run, or on Omarchy 4.5 corrected in place in the entry its AppImage installer
+writes, with the font flag added (§3).
 
 Script: [`applications.sh`](applications.sh) — runnable on its own; [`../apply.sh`](../apply.sh) owns the order.

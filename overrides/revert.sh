@@ -168,9 +168,17 @@ done
 # Removing it means Figma has no launcher entry until then, which is the same
 # state a machine that never ran apply.sh and never launched Figma is in.
 restore ~/.local/share/applications/figma-desktop-appimage.desktop
-# T3 Code's corrected entry (applications/README.md (3)): ours whole, derived
-# from the package's, so removing it hands the package's back.
-restore ~/.local/share/applications/t3code.desktop
+# T3 Code's corrected entry (applications/README.md (3)). With the t3code-bin
+# package it is ours whole, derived from the package's, so removing it hands
+# the package's back. With Omarchy 4.5's AppImage it is Omarchy's own, edited in
+# place, and its backup puts Omarchy's back. A package-era no-prior marker
+# under Omarchy's entry, with no backup beside it, is stale -- the step has not
+# run since the upgrade -- and must not get Omarchy's entry deleted.
+_t3_entry=~/.local/share/applications/t3code.desktop
+if [[ ! -e $_t3_entry.pre-cllpse ]] && grep -q '^TryExec=.*/T3-Code\.AppImage$' "$_t3_entry" 2>/dev/null; then
+  rm -f "$STATE/no-prior$_t3_entry"
+fi
+restore "$_t3_entry"
 update-desktop-database ~/.local/share/applications 2>/dev/null || true
 
 strip_fenced ~/.config/ghostty/config

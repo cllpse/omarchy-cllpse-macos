@@ -1,7 +1,11 @@
 # T3 Code
 
-T3 Code, Omarchy's coding-agent app (Install > AI > T3 Code, package
-`t3code-bin`), has 57 colour slots. Omarchy's theme sets 25 of them, and T3 Code
+T3 Code, Omarchy's coding-agent app (Install > AI > T3 Code), has 57 colour
+slots. Through Omarchy 4.0.x it was the `t3code-bin` package; 4.5 installs the
+app's own self-updating AppImage at `~/.local/share/t3code/T3-Code.AppImage`.
+The step looks for either (lib.sh's `t3code_installed`). Until 2026-11-13 it
+looked for a `t3code` command only, which the AppImage does not provide, so on
+4.5 it skipped, and only the link an earlier run made kept the template live. Omarchy's theme sets 25 of them, and T3 Code
 generated the other 32 from the theme's background and accent, which put a
 blue-violet cast over the whole app under both cllpse themes. `t3code.sh` links
 [`../themed/t3code.json.tpl`](../themed/t3code.json.tpl) into

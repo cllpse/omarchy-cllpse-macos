@@ -60,10 +60,38 @@ fi
 # See README.md (3)
 # Derived from the package's own entry on every run, so a t3code-bin update to
 # Exec, Name or the URL handlers comes through; only the class line differs.
+# Omarchy 4.5 installs the AppImage instead, and its installer writes the entry
+# at the very path ours shadowed the package's from, so there it is corrected
+# in place -- the class, and the font flag the AppImage has no flags file for.
 _t3_pkg=/usr/share/applications/t3code.desktop
 _t3_entry=~/.local/share/applications/t3code.desktop
 _t3_class=com.t3tools.T3Code
-if [[ ! -f $_t3_pkg ]]; then
+_t3_flag=--disable-font-subpixel-positioning
+if [[ ! -f $_t3_pkg && -f $T3CODE_APPIMAGE ]]; then
+  if [[ ! -f $_t3_entry ]]; then
+    skip "T3 Code's AppImage has no launcher entry — nothing to correct (reinstall it from the Omarchy menu)"
+  elif ! grep -q '^StartupWMClass=' "$_t3_entry"; then
+    skip "T3 Code's entry declares no StartupWMClass any more — left alone, check applications/README.md (3)"
+  else
+    # The package-era run left a no-prior marker on this path (2026-10-16
+    # here). The file under it is Omarchy's now, so the marker is stale, and
+    # revert.sh would delete Omarchy's entry on it: back up Omarchy's instead.
+    _t3_none="$STATE/no-prior$_t3_entry"
+    if [[ -e $_t3_none ]] && ! grep -qx "StartupWMClass=$_t3_class" "$_t3_entry"; then
+      rm -f "$_t3_none"
+    fi
+    _t3_rendered=$(sed -e "s|^StartupWMClass=.*|StartupWMClass=$_t3_class|" \
+                       -e "/^Exec=/{/ $_t3_flag /!s| %U\$| $_t3_flag %U|}" "$_t3_entry")
+    if [[ $(cat "$_t3_entry") == "$_t3_rendered" ]]; then
+      skip "t3code.desktop already current"
+    else
+      say "T3 Code entry -> $_t3_entry (StartupWMClass=$_t3_class, $_t3_flag)"
+      backup "$_t3_entry"
+      printf '%s\n' "$_t3_rendered" >"$_t3_entry"
+      update-desktop-database ~/.local/share/applications 2>/dev/null || true
+    fi
+  fi
+elif [[ ! -f $_t3_pkg ]]; then
   skip "T3 Code not installed — no entry to correct"
 elif ! grep -q '^StartupWMClass=' "$_t3_pkg"; then
   skip "t3code.desktop declares no StartupWMClass any more — left alone, check applications/README.md (3)"
