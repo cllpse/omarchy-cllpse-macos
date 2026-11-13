@@ -163,7 +163,10 @@ o.window(".*[Ff]igma.*", { tag = "-transparent-window", opacity = "1 1" })
 -- Hyprland has no event for the flag. Focus, title and workspace changes
 -- re-check, and a 500ms timer runs only while a visible window has the tag:
 -- the one case no event catches is a video pausing or ending while you are in
--- another window. One check is ~10us with four windows (measured inside
+-- another window. A 2s poll runs the rest of the time, for the reverse case:
+-- a video started or resumed in a window without focus (a media key), which
+-- raises no event either and stayed dim until the next focus or title change
+-- (until 2026-11-13). One check is ~10us with four windows (measured inside
 -- Hyprland, 2026-10-11). Windows on hidden workspaces are skipped: Hyprland
 -- reports no flag for a surface it is not showing, and clearing the tag there
 -- would flash the video dim on the way back.
@@ -198,7 +201,7 @@ end
 local not_video = { ["com.anthropic.Claude"] = true }
 
 local video_site = {} -- window address -> the site its video started on
-local video_timer
+local video_timer, video_poll
 
 local function sync_video_tags()
   local open, watching = {}, false
@@ -227,11 +230,13 @@ local function sync_video_tags()
     end
   end
   video_timer:set_enabled(watching)
+  video_poll:set_enabled(not watching)
 end
 
 -- A reload starts a fresh Lua state (checked 2026-10-11: globals set before a
 -- reload are gone after it), so the timer and hooks never pile up.
 video_timer = hl.timer(sync_video_tags, { timeout = 500, type = "repeat" })
+video_poll = hl.timer(sync_video_tags, { timeout = 2000, type = "repeat" })
 hl.on("window.active", sync_video_tags)
 hl.on("window.title", sync_video_tags)
 hl.on("workspace.active", sync_video_tags)
