@@ -224,6 +224,17 @@ override; a probe mod that throws `JSON.stringify(themes())` under
 `herdr-app check` prints them all. Probe:
 `jq .theme ~/.config/herdr-app/layouts/.state/main.json`. See `overrides/herdr/README.md`.
 
+The blue frame on the focused pane is not the theme's: the shipped `main`
+layout names `accent` for it, so `apply.sh herdr` sets that one look field
+(`focus` to the `border` hairline) with `herdr-app do layout.set`. That command
+takes the **whole** tree and, on a shipped layout, every click field from it:
+a tree without the root `theme` cleared the picker's pair (2026-11-13). The
+step lays the state's clicks and pick over the layout file, sends that, and
+diffs the state for anything else that moved. A checked mod has no live
+`layout()` to read instead. The pane's fill and the terminals' padding are
+not click fields: `layout.set` refuses them on `main`. Probe:
+`jq .nodes.main ~/.config/herdr-app/layouts/.state/main.json`.
+
 Its `keys.json` is read live, but any edit, even whitespace, stops Herdr
 refreshing it on upgrade: a later release's new default chord is then missing
 until added by hand. `apply.sh herdr-keys` makes that edit (three `app.help`

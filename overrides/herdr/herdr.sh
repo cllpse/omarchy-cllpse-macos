@@ -3,9 +3,10 @@
 #
 # See README.md in this directory for what this does and why.
 # Runnable on its own, and called by ../apply.sh:
-#   herdr.sh                 write both themes, point settings.json and the main layout at them
+#   herdr.sh                 write both themes, point settings.json and the main layout at them,
+#                            frame the focused pane like the others (no accent border)
 #   herdr.sh --print         write both theme files to stdout, change nothing
-#   herdr.sh --revert        remove them, hand the theme back
+#   herdr.sh --revert        remove them, hand the theme and the focused pane's border back
 #   herdr.sh keys            merge keys.json (this directory) into the app's: null unbinds
 #   herdr.sh keys --revert   put the unbound keys back as they were
 set -euo pipefail
@@ -190,6 +191,119 @@ pick_pair() { # $1 light  $2 dark
   fi
 }
 
+# ── the focused pane's border ────────────────────────────────────────────────
+# Herdr's main layout draws every pane as a card with a `border` hairline, and
+# an `accent` (blue) one in its place on the pane that has the keyboard; a tab
+# with one pane (`lone`) shows that all the time. Ours draws the focused pane's
+# in the same hairline: `focus` recoloured, `border` as shipped (named so the
+# two go and come back as one value). The layout file is Herdr's and replaced
+# at start, so these are the look's click fields (README.md, *The focused
+# pane's border*): `layout.set` with the whole tree, which on
+# a shipped layout keeps only click and look fields and takes them ALL from the
+# tree, so it carries every click the window has, the theme pick included. A
+# checked mod has no live `layout()`, so the tree is the layout file with the
+# clicks from PICKER laid over it.
+LAYOUT="$APP_HOME/layouts/main.json"
+OURS_FRAME='{"border":{"width":1,"color":"border"},"focus":{"width":1,"color":"border"}}'
+CANON='walk(if type == "number" then . * 1 else . end)'   # 1.0 and 1 alike
+# The tree the window shows: clicks are by node id, a pane's under `pane`
+# (header_height being header.height), and the theme pick at the top.
+live_tree() { # $1 {border, focus} to set (JSON)
+  jq -c --slurpfile st "$PICKER" --argjson f "$1" '
+    ($st[0].nodes // {}) as $n
+    | walk(if type == "object" and (.id | type) == "string" and $n[.id] != null then
+        reduce ($n[.id] | to_entries[]) as $e (.;
+          if $e.key == "pane" then
+            .content.pane += ($e.value | del(.header_height))
+            | if $e.value.header_height != null and .content.pane.header != null
+              then .content.pane.header.height = $e.value.header_height else . end
+          else .[$e.key] = $e.value end)
+      else . end)
+    | . + ($st[0] | del(.nodes, .file))
+    | walk(if type == "object" and .id == "main" and .content.pane != null
+        then .content.pane += $f else . end)' "$LAYOUT"
+}
+# {border, focus} as the window has them: its click, else the file's (null
+# when the click is absent, which is the file's).
+frame_now() {
+  jq -c "if .nodes.main.pane == null then null else (.nodes.main.pane | {border, focus}) end | $CANON" "$PICKER" 2>/dev/null || echo null
+}
+shipped_frame() {
+  jq -c "first(.. | objects | select(.id? == \"main\") | .content.pane | {border, focus}) // null | $CANON" "$LAYOUT" 2>/dev/null || echo null
+}
+is_ours() { [[ $1 != null ]] && jq -e -n --argjson a "$1" --argjson b "$OURS_FRAME" '$a == $b' >/dev/null; }
+# Through the open window when it shows main, else straight into PICKER (safe
+# only with no window: it holds the clicks in memory and writes them back).
+# Says nothing on success; the caller does.
+set_frame() { # $1 {border, focus} (JSON)
+  local before after shown tmp want
+  if window_open; then
+    shown=$(herdr-app status 2>/dev/null | jq -r '.layout // empty')
+    if [[ $shown != main ]]; then
+      skip "Herdr shows its '${shown:-?}' layout; the focus border is main's — switch to main (ctrl-shift-l) and run this step again"
+      return 1
+    fi
+    before=$(jq -c . "$PICKER")
+    herdr-app do layout.set "$(live_tree "$1" | jq -c '{layout: .}')" >/dev/null
+    # The window keeps no pane record at all for the layout file's look. It
+    # has written PICKER by the time `do` returns (measured); the wait is slack.
+    want=$(jq -c "$CANON" <<<"$1")
+    [[ $want == "$(shipped_frame)" ]] && want=null
+    for _ in 1 2 3 4 5 6 7 8 9 10; do
+      [[ "$(frame_now)" == "$want" ]] && break
+      sleep 0.2
+    done
+    # Anything besides the pane's look that moved is a click the tree lost.
+    after=$(jq -c . "$PICKER")
+    if ! jq -e -n --argjson a "$before" --argjson b "$after" '
+        def rest: del(.nodes.main.pane) | if .nodes.main == {} then del(.nodes.main) else . end;
+        ($a | rest) == ($b | rest)' >/dev/null; then
+      skip "WARNING: Herdr's main layout changed more than the focused pane's border; compare $PICKER with this run's 'before': $before"
+    fi
+  else
+    # The shape the window writes (seen 2026-11-13): the pane's border, focus
+    # and header height together, and no pane record at all when the three are
+    # the layout file's.
+    tmp=$(mktemp)
+    jq --argjson f "$1" --argjson tree "$(live_tree "$1")" --slurpfile file "$LAYOUT" '
+      def pane: first(.. | objects | select(.id? == "main") | .content.pane);
+      def look: {border, focus, header_height: .header.height} | with_entries(select(.value != null));
+      ($tree | pane | look) as $p | ($file[0] | pane | look) as $d
+      | .nodes.main.pane = ((.nodes.main.pane // $p) + $f)
+      | if .nodes.main.pane == $d then del(.nodes.main.pane) else . end
+      | if .nodes.main == {} then del(.nodes.main) else . end' "$PICKER" >"$tmp" \
+      && cat "$tmp" >"$PICKER"; rm -f "$tmp"
+  fi
+}
+frame_apply() {
+  if [[ ! -s $PICKER || ! -s $LAYOUT ]]; then
+    skip "Herdr's main layout has no saved state yet — open Herdr once and run this step again for its focus border"
+    return 0
+  fi
+  local now; now=$(frame_now)
+  if is_ours "$now"; then
+    skip "Herdr's focused pane already framed like the others"
+    return 0
+  fi
+  [[ $now != null ]] && record_prior "$STATE/previous-herdr-frame" "$now" "$(jq -c "$CANON" <<<"$OURS_FRAME")"
+  set_frame "$OURS_FRAME" || return 0
+  say "Herdr: the focused pane's border -> the others' hairline, not accent"
+}
+frame_revert() {
+  [[ -s $PICKER && -s $LAYOUT ]] || { rm -f "$STATE/previous-herdr-frame"; return 0; }
+  local prior
+  # Put them back only where they are still ours.
+  if is_ours "$(frame_now)"; then
+    prior=$(cat "$STATE/previous-herdr-frame" 2>/dev/null || shipped_frame)
+    if [[ $prior != null ]] && set_frame "$prior"; then
+      say "Herdr: the focused pane's border -> $prior"
+    else
+      return 0   # kept the record: the next revert, on main, can still use it
+    fi
+  fi
+  rm -f "$STATE/previous-herdr-frame"
+}
+
 case $mode in
   apply)
     mkdir -p "$APP_HOME/themes"
@@ -205,6 +319,10 @@ case $mode in
         say "Herdr -> themes/$id.json"
       fi
     done
+
+    # Ahead of the pick below: the tree it sends carries the pick PICKER holds,
+    # and the window may not have written a fresh one yet.
+    frame_apply
 
     # settings.json: the fallback for a layout the picker has never touched.
     # The key is merged in; every other key stays.
@@ -243,6 +361,8 @@ case $mode in
     fi ;;
 
   revert)
+    frame_revert   # first, for the same reason as in apply
+
     # What the picker and settings.json held before the first apply. Herdr's
     # own defaults stand in where there is no record and a key has to say
     # something (the open window cannot have its pick taken away, only moved).

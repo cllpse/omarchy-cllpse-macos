@@ -11,6 +11,10 @@ themes/cllpse-macos-light.json   light
 themes/cllpse-macos-dark.json    dark
 ```
 
+The same step frames the focused pane like the others, in the grey `border`
+hairline instead of Herdr's blue (`accent`), which is the layout's and not the
+theme's: see *The focused pane's border*.
+
 Light or dark is the desktop portal's colour scheme
 (`org.freedesktop.appearance color-scheme`), which `omarchy theme set` flips
 through gsettings, so the app follows the theme with no hook of its own. Both
@@ -58,6 +62,56 @@ API, 0.1.14, on 2026-11-09:
   the open window by running the step again; a closed app reads it at start.
 
 `herdr.sh --print` writes both files to stdout and changes nothing.
+
+## The focused pane's border
+
+Herdr's `main` layout draws every pane as a card with a 1 px `border`
+hairline, and an `accent` one, the blue, in its place on the pane that has the
+keyboard (`content.pane.focus` on its `main` block). The tab's only pane gets
+the card too (`lone: true`), so the blue frame showed all the time. The step
+sets `focus` to `{ "width": 1, "color": "border" }`: the focused pane is
+framed like the others. `border` is written with it as shipped, so the two go
+and come back as one value. The pane header and the tab bar still say which
+pane and tab are current.
+
+It cannot be done from the theme file: the layout names `accent` itself, and
+`accent` is also the tab bar's, the settings screen's and every button's. The
+layout file is Herdr's, replaced on every start (an edit moves it to
+`main-edited`), so this is a click on the layout's look, kept with the
+picker's pick in `layouts/.state/main.json` as
+`nodes.main.pane = { border, focus, header_height }`. With the window at its
+shipped value there is no record at all.
+
+- **Window open**: `herdr-app do layout.set {layout}`, the command Herdr 98's
+  own mod uses for its pane frames. It takes the whole tree, and on a shipped
+  layout it keeps the click and look fields only, *every one* of them from
+  that tree: a tree without the root `theme` cleared the picker's pair
+  (2026-11-13). A checked mod has no live `layout()` (`null` under
+  `herdr-app check`), so the step builds the tree: the layout file, with the
+  state's clicks laid over it by node id (a pane's under `content.pane`,
+  `header_height` as `header.height`) and its root keys (the pick) on the
+  root. Afterwards it diffs the state and warns if anything besides the
+  pane's look moved. Only while the window shows `main`: `layout.set`
+  applies to the shown layout, so on another one the step skips and says so.
+  It runs ahead of the theme pick, because the tree carries the pick the
+  state file holds. `herdr-app do` returns once the window has written the
+  state.
+- **Window closed**: the record is written into the state file directly, in
+  the shape the window writes it.
+
+Tried on 2026-11-13 and undone the same day, for the next time:
+
+- No frame at all. Width 0 squares the card's 10 px corners: the border is
+  what rounds it. A 1 px border in the card's own fill (`background`) hides
+  the frame and keeps the corners.
+- No lighter card behind the terminals: `colors.background` in the theme
+  file set to the canvas tone. `background` is the terminals' fill and the
+  cards' (and the Files, Changes and Settings panels'), so the window became
+  one tone. The pane's `background` field is not a click field, so
+  `layout.set` refuses it on `main`.
+- No terminal padding. `terminal_padding` is not a click field either, and
+  `main` sets it, so `settings.json` cannot win; it took a personal copy
+  (`layout.clone`), which never takes Herdr's updates to `main`.
 
 ## Keys: the keys dialog unbound
 
@@ -118,4 +172,8 @@ back as recorded on the first apply (`~/.local/state/cllpse-macos/previous-herdr
 absent means removed), moves the main layout's pick back to what it was
 (`previous-herdr-picker`; through the open window if there is one, where a
 pick cannot be removed, only moved, so Herdr's own `paper`/`graphite` stand in
-when nothing was recorded), and removes both theme files.
+when nothing was recorded), and removes both theme files. First, while it is
+still ours, it puts the focused pane's border back: the click it found on the
+first apply (`previous-herdr-frame`), else the layout file's `accent`, which
+leaves no record. With the window on another layout that part skips and keeps
+its record for the next run.

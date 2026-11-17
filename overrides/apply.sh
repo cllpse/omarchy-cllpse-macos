@@ -505,7 +505,7 @@ STEPS=(
   "superset||Superset: no opaque square behind README-type icons|run:superset|"
   "superset-theme||Superset: both palettes as its light/dark themes|run:superset-theme|"
   "superset-hotkeys||Superset: 75 shortcuts unassigned (needs Superset closed)|run:superset-hotkeys|"
-  "herdr||Herdr: both palettes as its light/dark themes|run:herdr|"
+  "herdr||Herdr: both palettes as its light/dark themes, no accent border on the focused pane|run:herdr|"
   "herdr-keys||Herdr: the keys dialog's three chords unbound|run:herdr keys|"
   "bash||bash aliases + fzf|run:bash|"
   "git||git diff through hunk|run:git|"

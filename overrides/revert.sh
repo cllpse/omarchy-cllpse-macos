@@ -399,7 +399,7 @@ say "Giving Superset its shortcuts back"
 
 # Herdr's two theme files (herdr/README.md), and the theme it was on before:
 # the key in its settings.json and the main layout's picked pair, through the
-# open window when there is one; and the main layout's pane frames. A no-op
+# open window when there is one; and the focused pane's accent border. A no-op
 # once Herdr is gone.
 say "Removing Herdr's light/dark themes"
 "$HERE/herdr/herdr.sh" --revert || true
