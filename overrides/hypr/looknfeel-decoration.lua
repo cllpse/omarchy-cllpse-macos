@@ -550,8 +550,9 @@ hl.layer_rule({
 -- its last step for a partial frame; one that ends on a frame boundary does
 -- not. The floor is 10 frames (60.6ms): six leaves (windowsOut, fadeIn,
 -- fadeOut, layersOut, fadeLayersIn, fadeLayersOut) land at 6-7 frames on a
--- straight 1/4 and are clamped to 10 instead, rather than let the fastest
--- animations get fast enough to look like a hard cut.
+-- straight 1/4, and specialWorkspaceOut at 8, and are clamped to 10 instead,
+-- rather than let the fastest animations get fast enough to look like a hard
+-- cut.
 --
 -- Rounding moves no leaf by more than half a frame (3ms). layersIn sits on
 -- exactly half (16.5 frames, 100ms) and goes up to 17, so it stays equal to
@@ -580,7 +581,14 @@ hl.animation({ leaf = "layersOut", enabled = true, speed = 10 / 16.5, bezier = "
 hl.animation({ leaf = "fadeLayersIn", enabled = true, speed = 10 / 16.5, bezier = "almostLinear" })
 hl.animation({ leaf = "fadeLayersOut", enabled = true, speed = 10 / 16.5, bezier = "almostLinear" })
 hl.animation({ leaf = "workspaces", enabled = false })
-hl.animation({ leaf = "specialWorkspace", enabled = true, speed = 12 / 16.5, bezier = "easeOutQuint", style = "slidevert" })
+-- The special workspace's two children, not its parent: 4.5's qconsole.lua
+-- sets specialWorkspaceIn and specialWorkspaceOut itself (3 and 2, the Quake
+-- console dropping from the top and retracting), which overrode the parent
+-- line this file set until 2026-11-13 (12 frames, slidevert), so the special
+-- workspace ran at 4.5's own speed. 3/4 is 12 frames; 2/4 is 8.25, so 10.
+-- The curves and styles are 4.5's.
+hl.animation({ leaf = "specialWorkspaceIn", enabled = true, speed = 12 / 16.5, bezier = "easeOutQuint", style = "slide top" })
+hl.animation({ leaf = "specialWorkspaceOut", enabled = true, speed = 10 / 16.5, bezier = "easeInOutCubic", style = "slide bottom" })
 
 -- fadeSwitch is the one leaf not derived from Omarchy's speeds, since Omarchy
 -- turns it off. It is the focus fade: a window going from 1.0 to 0.875 when it
