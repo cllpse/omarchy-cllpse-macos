@@ -238,7 +238,19 @@ not click fields: `layout.set` refuses them on `main`. Probe:
 Its `keys.json` is read live, but any edit, even whitespace, stops Herdr
 refreshing it on upgrade: a later release's new default chord is then missing
 until added by hand. `apply.sh herdr-keys` makes that edit (three `app.help`
-chords removed). Probe: `diff <(jq -S . ~/.config/herdr-app/keys.json) <(jq -S . ~/.config/herdr-app/keys.json.pre-cllpse)`.
+chords removed), and `herdr-over9k` adds over9k's two sections. Probe: `diff <(jq -S . ~/.config/herdr-app/keys.json) <(jq -S . ~/.config/herdr-app/keys.json.pre-cllpse)`.
+
+The window shows `main-over9k`, not `main` (since 2026-11-21): the over9k
+sidebar's mods, vendored in `overrides/herdr/over9k/mods/` (upstream
+herunan/herdr-over9k at `193e9cc`), need a layout of ours, because a
+`"place": "left"` mod never docks into a layout Herdr ships (it stays out of
+`seen.json`). `apply.sh herdr-over9k` writes that layout from `main.json` on
+every run (Spaces and Agents swapped for the over9k block), so edit the
+generator in `herdr.sh`, not the file. Its keys sit under
+`layout:main-over9k`: a `<mod>.<command>` key reaches only a copy that is
+showing. Anything the steps send to the *shown* layout (`app.theme`) now
+lands on `main-over9k`; the focus-border click is main's only. Probe:
+`herdr-app status | jq .layout`. See `overrides/herdr/README.md`, *over9k*.
 
 ### The two plugins cancel each other over Hyprland's event socket
 
@@ -453,7 +465,7 @@ or `<`, and files with no paint at all (simple-icons bare `<path>`).
 | The Twister's firmware: the patch, the build, the flash, the unit as measured | `overrides/twister/README.md` |
 | The TV's service menu, every item and value | `reference/samsung-qn90f-service-menu.md` |
 | Chromium theme extension: design, mechanism, Chromium source findings | `overrides/chromium-theme/README.md` |
-| Herdr's theme files: the palette mapping, the picker state, the CLI | `overrides/herdr/README.md` |
+| Herdr's theme files: the palette mapping, the picker state, the CLI; the over9k sidebar and its layout | `overrides/herdr/README.md` |
 | Window switcher design log | `reference/window-switcher-notes.md` |
 | Keybind parity audit | `KEYBINDS-PARITY.md` |
 

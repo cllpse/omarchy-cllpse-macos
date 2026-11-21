@@ -9,6 +9,8 @@
 #   herdr.sh --revert        remove them, hand the theme and the focused pane's border back
 #   herdr.sh keys            merge keys.json (this directory) into the app's: null unbinds
 #   herdr.sh keys --revert   put the unbound keys back as they were
+#   herdr.sh over9k          the over9k sidebar: its mods, the main-over9k layout, its keys
+#   herdr.sh over9k --revert remove them, and what over9k's Options turned on outside Herdr
 set -euo pipefail
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/lib.sh"
 
@@ -109,51 +111,76 @@ PY
 KEYS="$APP_HOME/keys.json"
 OURS_KEYS="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/keys.json"
 PRIOR_KEYS="$STATE/previous-herdr-keys"
-keys_apply() {
+UNBOUND="$(jq -r '[to_entries[] | .key as $s | .value | to_entries[] | select(.value == null) | "\($s) \(.key)"] | join(", ")' "$OURS_KEYS" 2>/dev/null || true) unbound"
+# The same merge carries over9k's chords (over9k/keys.json, its own record).
+keys_apply() { # $1 ours  $2 prior record  $3 what it did, for say
+  local ours=$1 record=$2 prior merged tmp
   if [[ ! -s $KEYS ]] || ! jq -e 'type == "object"' "$KEYS" >/dev/null 2>&1; then
     skip "$KEYS missing or not a JSON object — Herdr's keys left alone"
     return 0
   fi
   # What the chords we touch held before: {section: {chord: action|null}}.
-  prior=$(jq -c --slurpfile ours "$OURS_KEYS" '
+  prior=$(jq -c --slurpfile ours "$ours" '
     . as $live | $ours[0] | to_entries | map(.key as $s | {key: $s, value: (.value | to_entries
       | map({key, value: ($live[$s][.key] // null)}) | from_entries)}) | from_entries' "$KEYS")
-  record_prior "$PRIOR_KEYS" "$prior" "$(jq -c . "$OURS_KEYS")"
-  merged=$(jq -c --slurpfile ours "$OURS_KEYS" '
+  record_prior "$record" "$prior" "$(jq -c . "$ours")"
+  merged=$(jq -c --slurpfile ours "$ours" '
     reduce ($ours[0] | to_entries[]) as $sec (.;
       .[$sec.key] = ((.[$sec.key] // {}) * $sec.value | with_entries(select(.value != null))))' "$KEYS")
   if [[ "$(jq -c . "$KEYS")" == "$merged" ]]; then
-    skip "Herdr's keys already as declared"
+    skip "Herdr keys.json already has $3"
     return 0
   fi
   backup "$KEYS"
   tmp=$(mktemp); jq . <<<"$merged" >"$tmp" && cat "$tmp" >"$KEYS"; rm -f "$tmp"
-  say "Herdr keys.json: $(jq -r '[to_entries[] | .key as $s | .value | to_entries[] | select(.value == null) | "\($s) \(.key)"] | join(", ")' "$OURS_KEYS") unbound (live)"
+  say "Herdr keys.json: $3 (live)"
 }
-keys_revert() {
-  [[ -s $KEYS && -s $PRIOR_KEYS ]] || { rm -f "$PRIOR_KEYS"; return 0; }
+keys_revert() { # $1 ours  $2 prior record  $3 what it did, for say
+  local ours=$1 record=$2 tmp
+  [[ -s $KEYS && -s $record ]] || { rm -f "$record"; return 0; }
   # Put a chord back only where it is still as we left it: unbound, or ours.
+  # A section of ours left empty goes with it.
   tmp=$(mktemp)
-  jq --slurpfile prior "$PRIOR_KEYS" --slurpfile ours "$OURS_KEYS" '
+  jq --slurpfile prior "$record" --slurpfile ours "$ours" '
     reduce ($prior[0] | to_entries[]) as $sec (.;
       reduce ($sec.value | to_entries[]) as $k (.;
         if (.[$sec.key][$k.key] // null) == ($ours[0][$sec.key][$k.key] // null) then
           (if $k.value == null then del(.[$sec.key][$k.key]) else .[$sec.key][$k.key] = $k.value end)
-        else . end))' "$KEYS" >"$tmp" && cat "$tmp" >"$KEYS"; rm -f "$tmp"
-  rm -f "$PRIOR_KEYS" "$KEYS.pre-cllpse"
-  say "Herdr keys.json: the unbound chords put back"
+        else . end))
+    | reduce ($ours[0] | keys[]) as $s (.; if .[$s] == {} then del(.[$s]) else . end)' "$KEYS" >"$tmp" \
+    && cat "$tmp" >"$KEYS"; rm -f "$tmp"
+  rm -f "$record"
+  # The whole-file backup goes once neither merge has a record left.
+  [[ -e $PRIOR_KEYS || -e $O9K_PRIOR_KEYS ]] || rm -f "$KEYS.pre-cllpse"
+  say "Herdr keys.json: $3"
 }
+
+# ── over9k ───────────────────────────────────────────────────────────────────
+# The over9k sidebar (README.md, *over9k*): upstream's mods, vendored in
+# over9k/mods/, a layout of ours that shows them (main with the over9k list in
+# place of Spaces and Agents), and their chords, scoped to that layout.
+OVER9K="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/over9k"
+O9K_NAME=main-over9k
+O9K_LAYOUT="$APP_HOME/layouts/$O9K_NAME.json"
+O9K_KEYS="$OVER9K/keys.json"
+O9K_PRIOR_KEYS="$STATE/previous-herdr-over9k-keys"
 
 mode=apply
 case ${1:-} in
   keys)
     [[ -d $APP_HOME ]] || { skip "Herdr has never run ($APP_HOME missing) — skipped its keys"; exit 0; }
     case ${2:-} in
-      "") keys_apply ;;
-      --revert) keys_revert ;;
+      "") keys_apply "$OURS_KEYS" "$PRIOR_KEYS" "$UNBOUND" ;;
+      --revert) keys_revert "$OURS_KEYS" "$PRIOR_KEYS" "the unbound chords put back" ;;
       *) echo "usage: herdr.sh keys [--revert]" >&2; exit 2 ;;
     esac
     exit ;;
+  over9k)
+    case ${2:-} in
+      "") mode=over9k ;;
+      --revert) mode=over9k-revert ;;
+      *) echo "usage: herdr.sh over9k [--revert]" >&2; exit 2 ;;
+    esac ;;
   --print)
     for t in light dark; do
       echo "# $t"; render "$REPO/omarchy-cllpse-theme-$t/colors.toml"
@@ -161,15 +188,16 @@ case ${1:-} in
     exit ;;
   --revert) mode=revert ;;
   "") ;;
-  *) echo "usage: herdr.sh [--print|--revert|keys [--revert]]" >&2; exit 2 ;;
+  *) echo "usage: herdr.sh [--print|--revert|keys [--revert]|over9k [--revert]]" >&2; exit 2 ;;
 esac
 
+what=themes; [[ $mode == over9k* ]] && what="over9k sidebar"
 if [[ ! -d $APP_HOME ]]; then
-  skip "Herdr has never run ($APP_HOME missing) — skipped its themes"
+  skip "Herdr has never run ($APP_HOME missing) — skipped its $what"
   exit 0
 fi
 if ! command -v jq >/dev/null 2>&1; then
-  skip "jq not installed — Herdr's themes left alone (pacman -S jq)"
+  skip "jq not installed — Herdr's $what left alone (pacman -S jq)"
   exit 0
 fi
 
@@ -304,7 +332,149 @@ frame_revert() {
   rm -f "$STATE/previous-herdr-frame"
 }
 
+# ── over9k: the mods ─────────────────────────────────────────────────────────
+# Every file of over9k/mods/ into the app's mods/, and gone from there when it
+# is gone here. Left alone: what Herdr writes into every mod folder (its type
+# files, jsconfig.json), and the launcher's servers.json once there, which the
+# person fills. Herdr reloads a mod when one of its files changes.
+o9k_herdrs() { # $1 a file in a mod folder: Herdr's own?
+  case ${1##*/} in gpui-kit.d.ts | herdr.d.ts | jsconfig.json | *.error | *.pyc) return 0 ;; esac
+  [[ $1 == */__pycache__/* || $1 == __pycache__/* ]]
+}
+o9k_mods() {
+  local src dest name f n=0
+  for src in "$OVER9K"/mods/*/; do
+    name=$(basename "$src") dest="$APP_HOME/mods/$name"
+    mkdir -p "$dest"
+    while IFS= read -r -d '' f; do
+      f=${f#"$src"}
+      [[ $name/$f == over9k-new-menu/servers.json && -e $dest/$f ]] && continue
+      cmp -s "$src$f" "$dest/$f" && continue
+      mkdir -p "$(dirname "$dest/$f")"
+      # A new file, not a rewrite of the one a running mod may be reading.
+      cp --remove-destination --preserve=mode "$src$f" "$dest/$f"
+      n=$((n + 1))
+    done < <(find "$src" -type f -print0)
+    while IFS= read -r -d '' f; do
+      f=${f#"$dest/"}
+      o9k_herdrs "$f" && continue
+      [[ $name/$f == over9k-new-menu/servers.json || -e $src$f ]] && continue
+      rm -f "$dest/$f"
+      n=$((n + 1))
+    done < <(find "$dest" -type f -print0)
+  done
+  if ((n)); then
+    say "Herdr mods/: over9k's ten folders, $n file(s) written or removed (live)"
+  else
+    skip "Herdr's over9k mods already as in the repo"
+  fi
+}
+
+# ── over9k: the layout ───────────────────────────────────────────────────────
+# A mod that asks for "place": "left" docks itself into the shown layout the
+# first time Herdr sees it, but never into one of Herdr's own: it stays out of
+# seen.json and waits (0.1.16). So the sidebar has a layout of ours: Herdr's
+# main, as it is now, with the column of Spaces and Agents swapped for one
+# over9k block, and the focused pane framed in the border hairline as this
+# script frames main's. Built from main.json on every run, so it follows
+# Herdr's updates to main as a `layout.clone` never would; a hand edit to it
+# does not stick. Its clicks (sizes, the theme pick) are Herdr's, in
+# layouts/.state/, and stay.
+o9k_layout() {
+  local version
+  version=$(herdr-app --version 2>/dev/null | awk '{print $2}' || true)
+  jq --arg v "$version" --argjson focus "$(jq -c .focus <<<"$OURS_FRAME")" '
+    walk(if type == "object" and .id? == "sidebar-lists"
+      then {id: "over9k", type: "block", content: {mod: "over9k"}} else . end)
+    | walk(if type == "object" and .id? == "main" and .content?.pane? != null
+      then .content.pane.focus = $focus else . end)
+    | {id} + (if $v == "" then {} else {cloned_from: {name: "main", version: $v}} end) + .' \
+    "$APP_HOME/layouts/main.json"
+}
+o9k_apply() {
+  local tree tmp new=0
+  o9k_mods
+  if [[ ! -s $APP_HOME/layouts/main.json ]]; then
+    skip "Herdr has not written its main layout yet — no $O9K_NAME; open Herdr once and run this step again"
+  else
+    tree=$(o9k_layout)
+    # The sidebar reads its width from the node `sidebar` (its narrow rail).
+    if ! jq -e '([.. | objects | select(.content?.mod? == "over9k")] | length == 1)
+        and ([.. | objects | select(.id? == "sidebar")] | length == 1)' <<<"$tree" >/dev/null; then
+      skip "WARNING: Herdr's main layout has no 'sidebar-lists' column in a 'sidebar' any more — $O9K_NAME left as it was (herdr/README.md, over9k)"
+    elif [[ -s $O9K_LAYOUT ]] && [[ "$(jq -S -c . "$O9K_LAYOUT" 2>/dev/null)" == "$(jq -S -c . <<<"$tree")" ]]; then
+      skip "Herdr's $O9K_NAME layout already follows main"
+    else
+      [[ -e $O9K_LAYOUT ]] || new=1
+      tmp=$(mktemp); jq . <<<"$tree" >"$tmp" && cat "$tmp" >"$O9K_LAYOUT"; rm -f "$tmp"
+      say "Herdr -> layouts/$O9K_NAME.json: main, with over9k in place of Spaces and Agents (live)"
+    fi
+  fi
+  keys_apply "$O9K_KEYS" "$O9K_PRIOR_KEYS" "over9k's chords under layout:$O9K_NAME and mod:over9k-switcher"
+  # Shown once, when it is new: a later run leaves the person's pick alone.
+  ((new)) || return 0
+  if window_open; then
+    # Herdr picks a new layout file up within a second.
+    for _ in 1 2 3 4 5 6 7 8 9 10; do
+      herdr-app do layout.switch --name "$O9K_NAME" >/dev/null 2>&1 && break
+      sleep 0.3
+    done
+    if [[ "$(herdr-app status 2>/dev/null | jq -r '.layout // empty')" == "$O9K_NAME" ]]; then
+      say "Herdr: the open window shows $O9K_NAME (Ctrl+Shift+L switches back to main)"
+    else
+      skip "Herdr did not switch to $O9K_NAME — pick it with Ctrl+Shift+L"
+    fi
+  else
+    skip "Herdr shows $O9K_NAME once it is picked: Ctrl+Shift+L, or Settings › Look"
+  fi
+}
+o9k_revert() {
+  local mods="$APP_HOME/mods" data="$HOME/.local/share/over9k" d f tmp
+  if window_open && [[ "$(herdr-app status 2>/dev/null | jq -r '.layout // empty')" == "$O9K_NAME" ]]; then
+    herdr-app do layout.switch --name main >/dev/null && say "Herdr: the open window back on main"
+  fi
+  # What over9k's Options can switch on outside Herdr, and only where it is
+  # over9k's: its setup.sh rewrites the settings file through jq even when
+  # there is nothing of over9k's in it, so it runs only when there is.
+  if [[ -f $mods/over9k-options/setup.sh ]]; then
+    if jq -e '(.statusLine.command // "") | test("over9k[^/\"]*/claude-statusline\\.sh")' "$HOME/.claude/settings.json" >/dev/null 2>&1; then
+      sh "$mods/over9k-options/setup.sh" status off "$mods" && say "Claude Code: over9k's status line out (any it kept aside put back)"
+    fi
+    if jq -e '(.statusLine.command // "") | test("agy-statusline\\.sh")' "$HOME/.gemini/antigravity-cli/settings.json" >/dev/null 2>&1; then
+      sh "$mods/over9k-options/setup.sh" agy off "$mods" && say "Antigravity: over9k's status line and title out"
+    fi
+  fi
+  # The hand-off rule, as handoff.sh --rule off takes it out, but per file
+  # and only with both markers there: handoff.sh rewrites all four files, and
+  # a sed range whose closing line never comes deletes to the end of the file.
+  for f in "$HOME/.claude/CLAUDE.md" "$HOME/.codex/AGENTS.md" "$HOME/.pi/agent/AGENTS.md" \
+      "${KIMI_CODE_HOME:-$HOME/.kimi-code}/AGENTS.md"; do
+    grep -qxF -e '<!-- over9k:handoff -->' "$f" 2>/dev/null && grep -qxF -e '<!-- /over9k:handoff -->' "$f" || continue
+    tmp=$(mktemp)
+    sed '/^<!-- over9k:handoff -->$/,/^<!-- \/over9k:handoff -->$/d' "$f" \
+      | awk 'NF { for (; n > 0; n--) print ""; print; next } { n++ }' >"$tmp" && cat "$tmp" >"$f"
+    rm -f "$tmp"
+    [[ -s $f ]] || rm -f "$f"   # it held only the rule
+    say "${f/#$HOME/\~}: over9k's hand-off rule out"
+  done
+  # Ours by name, never a glob: other over9k mods installed by hand stay.
+  for d in "$OVER9K"/mods/*/; do
+    d=$(basename "$d")
+    [[ -d $mods/$d ]] && rm -rf "${mods:?}/$d"
+  done
+  rm -f "$O9K_LAYOUT"
+  # The helpers and data the sidebar writes for itself (its to-do sibling's
+  # lists would live beside them, and stay), and its cache.
+  rm -f "$data"/{handoff.sh,resume.sh,locations.json,spaces.json,servers.json,pin}
+  rmdir "$data" 2>/dev/null || true
+  rm -rf "$HOME/.cache/over9k"
+  keys_revert "$O9K_KEYS" "$O9K_PRIOR_KEYS" "over9k's chords taken out"
+  say "Herdr: over9k's mods and the $O9K_NAME layout removed"
+}
+
 case $mode in
+  over9k) o9k_apply ;;
+  over9k-revert) o9k_revert ;;
   apply)
     mkdir -p "$APP_HOME/themes"
     for t in light dark; do

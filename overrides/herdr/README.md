@@ -15,6 +15,10 @@ The same step frames the focused pane like the others, in the grey `border`
 hairline instead of Herdr's blue (`accent`), which is the layout's and not the
 theme's: see *The focused pane's border*.
 
+A third step, `herdr-over9k`, installs a sidebar of projects and their agents,
+another author's mods vendored here, and a layout of ours that shows it: see
+*over9k*.
+
 Light or dark is the desktop portal's colour scheme
 (`org.freedesktop.appearance color-scheme`), which `omarchy theme set` flips
 through gsettings, so the app follows the theme with no hook of its own. Both
@@ -130,6 +134,84 @@ a later release has to be added by hand. `herdr.sh keys --revert` puts each
 chord back as recorded on the first apply
 (`~/.local/state/cllpse-macos/previous-herdr-keys`), where it is still unbound.
 
+## over9k: the projects-and-agents sidebar
+
+`herdr.sh over9k`, the `herdr-over9k` step, installs the `over9k-sidebar`
+package of [herunan/herdr-over9k](https://github.com/herunan/herdr-over9k):
+one sidebar listing every git repo in a projects folder with its git state,
+and under each the agents working there (model, context, what they started).
+Added on 2026-11-21. Three parts, each live in an open window:
+
+- **The mods**: ten folders in [`over9k/mods/`](over9k/mods), copied file for
+  file into `~/.config/herdr-app/mods/`, and a file gone from here is removed
+  there. Left alone: what Herdr writes into every mod folder (its
+  `gpui-kit.d.ts`, `herdr.d.ts`, `jsconfig.json`) and the launcher's
+  `over9k-new-menu/servers.json`, once there, which the person fills.
+  Vendored as upstream has them at commit `193e9cc` (MIT,
+  [`over9k/LICENSE`](over9k/LICENSE)); [`over9k/RECIPE.md`](over9k/RECIPE.md)
+  is upstream's description of what it draws and does.
+- **The layout**: `layouts/main-over9k.json`, Herdr's `main` with the column
+  holding Spaces and Agents (`sidebar-lists`) replaced by one `over9k` block,
+  and the focused pane framed in the `border` hairline as the `herdr` step
+  frames main's. Generated from `layouts/main.json` on every run, so it
+  follows Herdr's updates to `main` (after the step runs again), which a
+  `layout.clone` copy never does. Edits to the file are overwritten. Sizes and
+  the theme pick are clicks, kept by Herdr in `layouts/.state/main-over9k.json`,
+  and stay. With a window open, the step switches to the layout the run that
+  creates it; after that the shown layout is the person's (Ctrl+Shift+L).
+- **The keys**: [`over9k/keys.json`](over9k/keys.json), merged like the
+  `herdr-keys` one, with its own record (`previous-herdr-over9k-keys`).
+  Ctrl+Tab opens over9k's agent switcher (most recent first), Ctrl+Shift+W and
+  Ctrl+Shift+X close the tab or pane and ask first when a space would go or
+  an agent is still working. Upstream binds them in `global`; here they are in
+  `layout:main-over9k`, because a `<mod>.<command>` key reaches only a copy
+  that is showing: in `main` they would do nothing, so `main` keeps
+  `tab.next`, `tab.close` and `pane.close`. Plus `mod:over9k-switcher`, the
+  switcher's own Ctrl+Tab and Ctrl+Shift+Tab.
+
+**Why a layout of our own.** A mod whose `mod.json` says `"place": "left"`
+docks itself into the shown layout the first time Herdr sees it, but never
+into one of Herdr's own: Herdr 0.1.16 marked the nine overlay mods as seen
+and left `over9k` out of `seen.json`, waiting. `main`'s file is Herdr's
+(replaced on every start; an edit moves it to `main-edited`), and on a shipped
+layout `layout.set` changes clicks only. Probe:
+`jq 'index("over9k")' ~/.config/herdr-app/seen.json` (a number once it showed).
+If Herdr renames `sidebar-lists` or `sidebar` in a later `main`, the step
+leaves the layout as it was and warns; the sidebar reads its width from the
+`sidebar` node to draw its narrow rail.
+
+**What it does once it runs.** Mods are trusted code. Everything below is the
+mod's own doing, read from its source at `193e9cc`:
+
+- Every 5 minutes, `git fetch` in each listed repo (prompts off, so it fails
+  instead of asking), and `gh` for each GitHub repo's pull requests, issues
+  and stars (`glab` for GitLab; not installed here, so no badges there).
+- `git status` on its repos when something could have changed, a `find`
+  under `~` three levels deep for project folders (git repos, `CLAUDE.md`,
+  `AGENTS.md`, `.claude`), `/proc` of running `ssh`/`mosh` processes to link
+  agents to the machines they work on, and Claude Code's
+  `~/.claude/sessions/` and transcripts for each agent's model and context.
+- It writes `~/.cache/over9k/` and `~/.local/share/over9k/` (copies of its
+  `handoff.sh` and `resume.sh`, its folders and open spaces as JSON).
+- Off until switched on in its Options: the hand-off rule (a block in
+  `~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md`, `~/.pi/agent/AGENTS.md` and
+  Kimi Code's, on this computer and on any remote machine it is turned on
+  for), an optional Claude Code status line in `~/.claude/settings.json`
+  (any existing one kept aside), and Antigravity's. Options also has an
+  Update card (`git pull` and upstream's `install.sh` in the clone it was
+  installed from), shown only when over9k's footer mod reports a newer
+  commit; the footer is not in this package, so it never shows here.
+
+It needs `jq`, `git` and Python 3 (`setup.sh check` in `over9k-options` names
+what is missing). The over9k layout's other packages (launcher, to-do,
+timeline, usage, footer) are not part of this step.
+
+**Updating it.** Take a newer commit from upstream, read what changed, and
+replace `over9k/mods/` with `git archive <commit> over9k-sidebar/mods` from
+a clone. Then `herdr-app check` each folder, update the commit named above,
+and run the step. A mod folder upstream drops stays in the app's `mods/`
+until removed by hand; the step knows only the folders it ships.
+
 ## What it carries
 
 **Terminal**: Ghostty's palette, slot for slot, the keys Omarchy's
@@ -177,3 +259,17 @@ still ours, it puts the focused pane's border back: the click it found on the
 first apply (`previous-herdr-frame`), else the layout file's `accent`, which
 leaves no record. With the window on another layout that part skips and keeps
 its record for the next run.
+
+`herdr.sh over9k --revert`, which `revert.sh` runs ahead of that, moves an open
+window off `main-over9k` and back to `main`, then takes out what over9k's
+Options turned on outside Herdr on this computer, and only where it is
+over9k's: its Claude Code and Antigravity status lines through its own
+`setup.sh` (which puts back one it kept aside), and the hand-off rule from
+each instruction file holding both its markers (a file that held only the
+rule goes). Then it removes the ten mod folders by name, `main-over9k.json`,
+the files the sidebar wrote in `~/.local/share/over9k/` (the folder too, when
+nothing else is in it) and `~/.cache/over9k/`, and its chords where they are
+still over9k's. Herdr's clicks for the layout (`layouts/.state/main-over9k.json`)
+and the sidebar's shared state (`shared.json`: pinned projects, options) are
+Herdr's files and stay. A remote machine it put the hand-off rule on keeps it;
+switch that off in Options before reverting.

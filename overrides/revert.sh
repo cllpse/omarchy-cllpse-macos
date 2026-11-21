@@ -397,6 +397,13 @@ say "Removing Superset's light/dark themes"
 say "Giving Superset its shortcuts back"
 "$HERE/superset-hotkeys/superset-hotkeys.sh" --revert || true
 
+# Herdr's over9k sidebar (herdr/README.md, *over9k*): its mods, the
+# main-over9k layout and its chords, and what its Options turned on outside
+# Herdr. First: it moves an open window off main-over9k and back to main,
+# where the focused pane's border below can be put back.
+say "Removing Herdr's over9k sidebar"
+"$HERE/herdr/herdr.sh" over9k --revert || true
+
 # Herdr's two theme files (herdr/README.md), and the theme it was on before:
 # the key in its settings.json and the main layout's picked pair, through the
 # open window when there is one; and the focused pane's accent border. A no-op
