@@ -9,7 +9,7 @@
 #   herdr.sh --revert        remove them, hand the theme and the focused pane's border back
 #   herdr.sh keys            merge keys.json (this directory) into the app's: null unbinds
 #   herdr.sh keys --revert   put the unbound keys back as they were
-#   herdr.sh over9k          the over9k sidebar and Timeline: its mods, the main-over9k layout, its keys
+#   herdr.sh over9k          the over9k sidebar, Usage and Timeline: its mods, the main-over9k layout, its keys
 #   herdr.sh over9k --revert remove them, and what over9k's Options turned on outside Herdr
 set -euo pipefail
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/lib.sh"
@@ -168,7 +168,8 @@ keys_revert() { # $1 ours  $2 prior record  $3 what it did, for say
 # ── over9k ───────────────────────────────────────────────────────────────────
 # The over9k sidebar (README.md, *over9k*): upstream's mods, vendored in
 # over9k/mods/, a layout of ours that shows them (main with the over9k list in
-# place of Spaces and Agents, and its Timeline in a column on the right), and
+# place of Spaces and Agents, its Usage rows above the sidebar's footer, and
+# its Timeline in a column on the right), and
 # their chords, scoped to that layout.
 OVER9K="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/over9k"
 O9K_NAME=main-over9k
@@ -385,20 +386,27 @@ o9k_mods() {
 # A mod that asks for "place": "left" docks itself into the shown layout the
 # first time Herdr sees it, but never into one of Herdr's own: it stays out of
 # seen.json and waits (0.1.16). So the sidebar has a layout of ours: Herdr's
-# main, as it is now, with the column of Spaces and Agents swapped for one
-# over9k block, the Timeline (over9k-prompts) as a column of its own at the
-# right of the work row, beside the Files/Changes panel (Ctrl+Shift+Y hides
-# it: Herdr's tab bar has buttons for those two only), and the focused pane
-# framed in the border hairline as this script frames main's. Built from
-# main.json on every run, so it follows Herdr's updates to main as a
-# `layout.clone` never would; a hand edit to it does not stick. Its clicks (sizes, the theme pick) are Herdr's, in
-# layouts/.state/, and stay.
+# main, as it is now, with
+#   - the column of Spaces and Agents swapped for one over9k block,
+#   - over9k's Usage rows above the sidebar's footer, as upstream's own layout
+#     has them (a block with id "usage" is what makes the mod draw rows rather
+#     than a strip; it resizes that block to fit them),
+#   - the Timeline (over9k-prompts) as a column of its own at the right of the
+#     work row, beside the Files/Changes panel (Ctrl+Shift+Y hides it: Herdr's
+#     tab bar has buttons for those two only),
+#   - the focused pane framed in the border hairline as this script frames main's.
+# Built from main.json on every run, so it follows Herdr's updates to main as
+# a `layout.clone` never would; a hand edit to it does not stick. Its clicks
+# (sizes, the theme pick) are Herdr's, in layouts/.state/, and stay.
 o9k_layout() {
   local version
   version=$(herdr-app --version 2>/dev/null | awk '{print $2}' || true)
   jq --arg v "$version" --argjson focus "$(jq -c .focus <<<"$OURS_FRAME")" '
     walk(if type == "object" and .id? == "sidebar-lists"
       then {id: "over9k", type: "block", content: {mod: "over9k"}} else . end)
+    | walk(if type == "object" and .id? == "sidebar" and .children? != null
+      then .children |= map(if .id? == "sidebar-footer"
+        then ({id: "usage", type: "block", size: {px: 150}, content: {mod: "over9k-usage"}}, .) else . end) else . end)
     | walk(if type == "object" and .id? == "work-body" and .type? == "row"
       then .children += [{id: "timeline", type: "block", size: {px: 368}, content: {mod: "over9k-prompts"}}] else . end)
     | walk(if type == "object" and .id? == "main" and .content?.pane? != null
@@ -417,14 +425,15 @@ o9k_apply() {
     # The sidebar reads its width from the node `sidebar` (its narrow rail).
     if ! jq -e '([.. | objects | select(.content?.mod? == "over9k")] | length == 1)
         and ([.. | objects | select(.content?.mod? == "over9k-prompts")] | length == 1)
+        and ([.. | objects | select(.content?.mod? == "over9k-usage")] | length == 1)
         and ([.. | objects | select(.id? == "sidebar")] | length == 1)' <<<"$tree" >/dev/null; then
-      skip "WARNING: Herdr's main layout has no 'sidebar-lists' column in a 'sidebar', or no 'work-body' row, any more — $O9K_NAME left as it was (herdr/README.md, over9k)"
+      skip "WARNING: Herdr's main layout has no 'sidebar-lists' column in a 'sidebar', or no 'sidebar-footer' in it, or no 'work-body' row, any more — $O9K_NAME left as it was (herdr/README.md, over9k)"
     elif [[ -s $O9K_LAYOUT ]] && [[ "$(jq -S -c . "$O9K_LAYOUT" 2>/dev/null)" == "$(jq -S -c . <<<"$tree")" ]]; then
       skip "Herdr's $O9K_NAME layout already follows main"
     else
       [[ -e $O9K_LAYOUT ]] || new=1
       tmp=$(mktemp); jq . <<<"$tree" >"$tmp" && cat "$tmp" >"$O9K_LAYOUT"; rm -f "$tmp"
-      say "Herdr -> layouts/$O9K_NAME.json: main, with over9k in place of Spaces and Agents, and its Timeline on the right (live)"
+      say "Herdr -> layouts/$O9K_NAME.json: main, with over9k in place of Spaces and Agents, its Usage rows, and its Timeline on the right (live)"
     fi
   fi
   o9k_mods

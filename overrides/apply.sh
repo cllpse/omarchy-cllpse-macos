@@ -507,7 +507,7 @@ STEPS=(
   "superset-hotkeys||Superset: 75 shortcuts unassigned (needs Superset closed)|run:superset-hotkeys|"
   "herdr||Herdr: both palettes as its light/dark themes, no accent border on the focused pane|run:herdr|"
   "herdr-keys||Herdr: the keys dialog's three chords unbound|run:herdr keys|"
-  "herdr-over9k||Herdr: the over9k sidebar and Timeline (vendored mods), its main-over9k layout and keys|run:herdr over9k|"
+  "herdr-over9k||Herdr: the over9k sidebar, Usage and Timeline (vendored mods), its main-over9k layout and keys|run:herdr over9k|"
   "bash||bash aliases + fzf|run:bash|"
   "git||git diff through hunk|run:git|"
   "torrenttui||TorrentTUI: download folder + ANSI theme|run:torrenttui|"
