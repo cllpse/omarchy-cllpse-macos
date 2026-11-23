@@ -245,7 +245,8 @@ sidebar's mods, vendored in `overrides/herdr/over9k/mods/` (upstream
 herunan/herdr-over9k at `193e9cc`), need a layout of ours, because a
 `"place": "left"` mod never docks into a layout Herdr ships (it stays out of
 `seen.json`). `apply.sh herdr-over9k` writes that layout from `main.json` on
-every run (Spaces and Agents swapped for the over9k block), so edit the
+every run (Spaces and Agents swapped for the over9k block, the Timeline,
+`over9k-prompts`, a `timeline` column at the right, Ctrl+Shift+Y), so edit the
 generator in `herdr.sh`, not the file. Its keys sit under
 `layout:main-over9k`: a `<mod>.<command>` key reaches only a copy that is
 showing. Anything the steps send to the *shown* layout (`app.theme`) now

@@ -15,9 +15,9 @@ The same step frames the focused pane like the others, in the grey `border`
 hairline instead of Herdr's blue (`accent`), which is the layout's and not the
 theme's: see *The focused pane's border*.
 
-A third step, `herdr-over9k`, installs a sidebar of projects and their agents,
-another author's mods vendored here, and a layout of ours that shows it: see
-*over9k*.
+A third step, `herdr-over9k`, installs a sidebar of projects and their agents
+and a timeline of the prompts in the agent you're in, another author's mods
+vendored here, and a layout of ours that shows them: see *over9k*.
 
 Light or dark is the desktop portal's colour scheme
 (`org.freedesktop.appearance color-scheme`), which `omarchy theme set` flips
@@ -134,31 +134,41 @@ a later release has to be added by hand. `herdr.sh keys --revert` puts each
 chord back as recorded on the first apply
 (`~/.local/state/cllpse-macos/previous-herdr-keys`), where it is still unbound.
 
-## over9k: the projects-and-agents sidebar
+## over9k: the projects-and-agents sidebar, and the Timeline
 
-`herdr.sh over9k`, the `herdr-over9k` step, installs the `over9k-sidebar`
-package of [herunan/herdr-over9k](https://github.com/herunan/herdr-over9k):
-one sidebar listing every git repo in a projects folder with its git state,
-and under each the agents working there (model, context, what they started).
-Added on 2026-11-21. Three parts, each live in an open window:
+`herdr.sh over9k`, the `herdr-over9k` step, installs two packages of
+[herunan/herdr-over9k](https://github.com/herunan/herdr-over9k):
+`over9k-sidebar` (added 2026-11-21), one sidebar listing every git repo in a
+projects folder with its git state, and under each the agents working there
+(model, context, what they started); and `over9k-timeline` (added
+2026-11-23), one panel, `over9k-prompts`, listing the prompts in the Claude
+Code agent you're in, newest first, with how long each took, the tokens it
+wrote, the files it changed and the commands it ran, and its reply on a
+click. Three parts, each live in an open window:
 
-- **The mods**: ten folders in [`over9k/mods/`](over9k/mods), copied file for
+- **The mods**: eleven folders in [`over9k/mods/`](over9k/mods), copied file for
   file into `~/.config/herdr-app/mods/`, and a file gone from here is removed
   there. Left alone: what Herdr writes into every mod folder (its
   `gpui-kit.d.ts`, `herdr.d.ts`, `jsconfig.json`) and the launcher's
   `over9k-new-menu/servers.json`, once there, which the person fills.
   Vendored as upstream has them at commit `193e9cc` (MIT,
   [`over9k/LICENSE`](over9k/LICENSE)); [`over9k/RECIPE.md`](over9k/RECIPE.md)
-  is upstream's description of what it draws and does.
+  and [`over9k/RECIPE-timeline.md`](over9k/RECIPE-timeline.md) are
+  upstream's descriptions of what each draws and does (their preview images
+  are not vendored).
 - **The layout**: `layouts/main-over9k.json`, Herdr's `main` with the column
   holding Spaces and Agents (`sidebar-lists`) replaced by one `over9k` block,
-  and the focused pane framed in the `border` hairline as the `herdr` step
+  a `timeline` block (`over9k-prompts`, 368 px) appended to the work row
+  (`work-body`) to the right of the Files/Changes panel, and the focused pane framed in the `border` hairline as the `herdr` step
   frames main's. Generated from `layouts/main.json` on every run, so it
   follows Herdr's updates to `main` (after the step runs again), which a
   `layout.clone` copy never does. Edits to the file are overwritten. Sizes and
   the theme pick are clicks, kept by Herdr in `layouts/.state/main-over9k.json`,
   and stay. With a window open, the step switches to the layout the run that
   creates it; after that the shown layout is the person's (Ctrl+Shift+L).
+  The layout is written before the mods are copied: a mod folder Herdr has
+  not seen docks a copy of itself into the shown layout unless that layout
+  already holds it (the Timeline asks for `"place": "right"`).
 - **The keys**: [`over9k/keys.json`](over9k/keys.json), merged like the
   `herdr-keys` one, with its own record (`previous-herdr-over9k-keys`).
   Ctrl+Tab opens over9k's agent switcher (most recent first), Ctrl+Shift+W and
@@ -167,7 +177,13 @@ Added on 2026-11-21. Three parts, each live in an open window:
   `layout:main-over9k`, because a `<mod>.<command>` key reaches only a copy
   that is showing: in `main` they would do nothing, so `main` keeps
   `tab.next`, `tab.close` and `pane.close`. Plus `mod:over9k-switcher`, the
-  switcher's own Ctrl+Tab and Ctrl+Shift+Tab.
+  switcher's own Ctrl+Tab and Ctrl+Shift+Tab. Ctrl+Shift+Y hides and shows
+  the Timeline (`layout.toggle:timeline`, ours, not upstream's: Herdr's tab
+  bar has buttons for Files and Changes only, and upstream's full layout
+  puts the Timeline in that panel behind a button of its own tab bar mod,
+  `over9k-tabs`, not vendored). Hidden or shown is a click Herdr keeps. A
+  chord added to `keys.json` here after the first run joins the record with
+  what it held then, so revert takes it out too.
 
 **Why a layout of our own.** A mod whose `mod.json` says `"place": "left"`
 docks itself into the shown layout the first time Herdr sees it, but never
@@ -202,13 +218,24 @@ mod's own doing, read from its source at `193e9cc`:
   installed from), shown only when over9k's footer mod reports a newer
   commit; the footer is not in this package, so it never shows here.
 
+The Timeline, read from its source at `193e9cc`: every 2 seconds it reads the
+followed agent's conversation under `~/.claude/projects/` with its
+`prompts.py` (only when the file has grown), and, while the agent works,
+its screen with `hc read`, for the CLI's own time and token counter. To find
+which conversation runs in which terminal it reads the sidebar's
+`~/.cache/over9k/agents/<terminal>.json`; without those it runs its own
+`claude-info.py`, the sidebar's file byte for byte, which writes them. Claude
+Code agents only; nothing leaves the machine. Its page in over9k's Options
+(*Timeline* on/off) does nothing here: only `over9k-tabs` reads it.
+
 It needs `jq`, `git` and Python 3 (`setup.sh check` in `over9k-options` names
 what is missing). The over9k layout's other packages (launcher, to-do,
-timeline, usage, footer) are not part of this step.
+usage, footer, its tab bar) are not part of this step.
 
 **Updating it.** Take a newer commit from upstream, read what changed, and
-replace `over9k/mods/` with `git archive <commit> over9k-sidebar/mods` from
-a clone. Then `herdr-app check` each folder, update the commit named above,
+replace `over9k/mods/` with `git archive <commit> over9k-sidebar/mods
+over9k-timeline/mods` from a clone (both packages' `mods/` into the one
+folder). Then `herdr-app check` each folder, update the commit named above,
 and run the step. A mod folder upstream drops stays in the app's `mods/`
 until removed by hand; the step knows only the folders it ships.
 
@@ -266,7 +293,7 @@ Options turned on outside Herdr on this computer, and only where it is
 over9k's: its Claude Code and Antigravity status lines through its own
 `setup.sh` (which puts back one it kept aside), and the hand-off rule from
 each instruction file holding both its markers (a file that held only the
-rule goes). Then it removes the ten mod folders by name, `main-over9k.json`,
+rule goes). Then it removes the eleven mod folders by name, `main-over9k.json`,
 the files the sidebar wrote in `~/.local/share/over9k/` (the folder too, when
 nothing else is in it) and `~/.cache/over9k/`, and its chords where they are
 still over9k's. Herdr's clicks for the layout (`layouts/.state/main-over9k.json`)

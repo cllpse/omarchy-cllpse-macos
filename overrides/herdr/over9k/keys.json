@@ -2,7 +2,8 @@
   "layout:main-over9k": {
     "ctrl-tab": "over9k.switcher",
     "ctrl-shift-w": "over9k.close-tab",
-    "ctrl-shift-x": "over9k.close-pane"
+    "ctrl-shift-x": "over9k.close-pane",
+    "ctrl-shift-y": "layout.toggle:timeline"
   },
   "mod:over9k-switcher": {
     "ctrl-tab": "over9k-switcher.next",

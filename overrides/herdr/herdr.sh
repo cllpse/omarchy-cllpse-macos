@@ -9,7 +9,7 @@
 #   herdr.sh --revert        remove them, hand the theme and the focused pane's border back
 #   herdr.sh keys            merge keys.json (this directory) into the app's: null unbinds
 #   herdr.sh keys --revert   put the unbound keys back as they were
-#   herdr.sh over9k          the over9k sidebar: its mods, the main-over9k layout, its keys
+#   herdr.sh over9k          the over9k sidebar and Timeline: its mods, the main-over9k layout, its keys
 #   herdr.sh over9k --revert remove them, and what over9k's Options turned on outside Herdr
 set -euo pipefail
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/lib.sh"
@@ -124,6 +124,16 @@ keys_apply() { # $1 ours  $2 prior record  $3 what it did, for say
     . as $live | $ours[0] | to_entries | map(.key as $s | {key: $s, value: (.value | to_entries
       | map({key, value: ($live[$s][.key] // null)}) | from_entries)}) | from_entries' "$KEYS")
   record_prior "$record" "$prior" "$(jq -c . "$ours")"
+  # A chord added to ours after the first run joins the record with what it
+  # held then: record_prior writes once, and revert puts back only what the
+  # record names.
+  if [[ -s $record ]]; then
+    local grown
+    grown=$(jq -c --argjson p "$prior" '
+      reduce ($p | to_entries[]) as $s (.; reduce ($s.value | to_entries[]) as $k (.;
+        if (.[$s.key] // {}) | has($k.key) then . else .[$s.key][$k.key] = $k.value end))' "$record")
+    [[ "$grown" == "$(jq -c . "$record")" ]] || printf '%s\n' "$grown" >"$record"
+  fi
   merged=$(jq -c --slurpfile ours "$ours" '
     reduce ($ours[0] | to_entries[]) as $sec (.;
       .[$sec.key] = ((.[$sec.key] // {}) * $sec.value | with_entries(select(.value != null))))' "$KEYS")
@@ -158,7 +168,8 @@ keys_revert() { # $1 ours  $2 prior record  $3 what it did, for say
 # ── over9k ───────────────────────────────────────────────────────────────────
 # The over9k sidebar (README.md, *over9k*): upstream's mods, vendored in
 # over9k/mods/, a layout of ours that shows them (main with the over9k list in
-# place of Spaces and Agents), and their chords, scoped to that layout.
+# place of Spaces and Agents, and its Timeline in a column on the right), and
+# their chords, scoped to that layout.
 OVER9K="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/over9k"
 O9K_NAME=main-over9k
 O9K_LAYOUT="$APP_HOME/layouts/$O9K_NAME.json"
@@ -342,9 +353,9 @@ o9k_herdrs() { # $1 a file in a mod folder: Herdr's own?
   [[ $1 == */__pycache__/* || $1 == __pycache__/* ]]
 }
 o9k_mods() {
-  local src dest name f n=0
+  local src dest name f n=0 count=0
   for src in "$OVER9K"/mods/*/; do
-    name=$(basename "$src") dest="$APP_HOME/mods/$name"
+    name=$(basename "$src") dest="$APP_HOME/mods/$name" count=$((count + 1))
     mkdir -p "$dest"
     while IFS= read -r -d '' f; do
       f=${f#"$src"}
@@ -364,7 +375,7 @@ o9k_mods() {
     done < <(find "$dest" -type f -print0)
   done
   if ((n)); then
-    say "Herdr mods/: over9k's ten folders, $n file(s) written or removed (live)"
+    say "Herdr mods/: over9k's $count folders, $n file(s) written or removed (live)"
   else
     skip "Herdr's over9k mods already as in the repo"
   fi
@@ -375,10 +386,12 @@ o9k_mods() {
 # first time Herdr sees it, but never into one of Herdr's own: it stays out of
 # seen.json and waits (0.1.16). So the sidebar has a layout of ours: Herdr's
 # main, as it is now, with the column of Spaces and Agents swapped for one
-# over9k block, and the focused pane framed in the border hairline as this
-# script frames main's. Built from main.json on every run, so it follows
-# Herdr's updates to main as a `layout.clone` never would; a hand edit to it
-# does not stick. Its clicks (sizes, the theme pick) are Herdr's, in
+# over9k block, the Timeline (over9k-prompts) as a column of its own at the
+# right of the work row, beside the Files/Changes panel (Ctrl+Shift+Y hides
+# it: Herdr's tab bar has buttons for those two only), and the focused pane
+# framed in the border hairline as this script frames main's. Built from
+# main.json on every run, so it follows Herdr's updates to main as a
+# `layout.clone` never would; a hand edit to it does not stick. Its clicks (sizes, the theme pick) are Herdr's, in
 # layouts/.state/, and stay.
 o9k_layout() {
   local version
@@ -386,6 +399,8 @@ o9k_layout() {
   jq --arg v "$version" --argjson focus "$(jq -c .focus <<<"$OURS_FRAME")" '
     walk(if type == "object" and .id? == "sidebar-lists"
       then {id: "over9k", type: "block", content: {mod: "over9k"}} else . end)
+    | walk(if type == "object" and .id? == "work-body" and .type? == "row"
+      then .children += [{id: "timeline", type: "block", size: {px: 368}, content: {mod: "over9k-prompts"}}] else . end)
     | walk(if type == "object" and .id? == "main" and .content?.pane? != null
       then .content.pane.focus = $focus else . end)
     | {id} + (if $v == "" then {} else {cloned_from: {name: "main", version: $v}} end) + .' \
@@ -393,23 +408,26 @@ o9k_layout() {
 }
 o9k_apply() {
   local tree tmp new=0
-  o9k_mods
+  # The layout before the mods: a mod folder Herdr has not seen docks a copy
+  # of itself into the shown layout, unless that layout already holds it.
   if [[ ! -s $APP_HOME/layouts/main.json ]]; then
     skip "Herdr has not written its main layout yet — no $O9K_NAME; open Herdr once and run this step again"
   else
     tree=$(o9k_layout)
     # The sidebar reads its width from the node `sidebar` (its narrow rail).
     if ! jq -e '([.. | objects | select(.content?.mod? == "over9k")] | length == 1)
+        and ([.. | objects | select(.content?.mod? == "over9k-prompts")] | length == 1)
         and ([.. | objects | select(.id? == "sidebar")] | length == 1)' <<<"$tree" >/dev/null; then
-      skip "WARNING: Herdr's main layout has no 'sidebar-lists' column in a 'sidebar' any more — $O9K_NAME left as it was (herdr/README.md, over9k)"
+      skip "WARNING: Herdr's main layout has no 'sidebar-lists' column in a 'sidebar', or no 'work-body' row, any more — $O9K_NAME left as it was (herdr/README.md, over9k)"
     elif [[ -s $O9K_LAYOUT ]] && [[ "$(jq -S -c . "$O9K_LAYOUT" 2>/dev/null)" == "$(jq -S -c . <<<"$tree")" ]]; then
       skip "Herdr's $O9K_NAME layout already follows main"
     else
       [[ -e $O9K_LAYOUT ]] || new=1
       tmp=$(mktemp); jq . <<<"$tree" >"$tmp" && cat "$tmp" >"$O9K_LAYOUT"; rm -f "$tmp"
-      say "Herdr -> layouts/$O9K_NAME.json: main, with over9k in place of Spaces and Agents (live)"
+      say "Herdr -> layouts/$O9K_NAME.json: main, with over9k in place of Spaces and Agents, and its Timeline on the right (live)"
     fi
   fi
+  o9k_mods
   keys_apply "$O9K_KEYS" "$O9K_PRIOR_KEYS" "over9k's chords under layout:$O9K_NAME and mod:over9k-switcher"
   # Shown once, when it is new: a later run leaves the person's pick alone.
   ((new)) || return 0
