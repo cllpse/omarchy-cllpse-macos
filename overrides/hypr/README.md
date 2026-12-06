@@ -101,8 +101,10 @@ window and takes off DaVinci Resolve, PiP, the webcam overlay, Steam, QEMU,
 RetroArch, the YouTube/Zoom web apps and Figma; until 2026-11-09 it re-matched
 4.0's `default-opacity` tag, which the 4.5 upgrade of 2026-11-06 removed, so
 unfocused windows went opaque for three days) + `1 1` on a window showing a
-playing video (a `video-playing` tag set from Hyprland's idle-inhibit flag; for
-Chromium only while the tab in view is on the site the video started on) + 4× animation speeds on whole
+playing video (a `video-playing` tag set from Hyprland's idle-inhibit flag,
+which Chromium drops for a background tab; until 2026-12-05 Chromium also had
+to stay on the site in its title that the video started on, a record that went
+stale) + 4× animation speeds on whole
 165Hz frames (floor 10 frames, 60.6ms; was 7 frames, 58ms at 120Hz, 3.5× on
 0.6, 3× on 1), except the
 focus fade (`fadeSwitch`), which Omarchy leaves off and which runs here at the

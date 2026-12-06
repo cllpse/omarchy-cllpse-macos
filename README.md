@@ -485,18 +485,21 @@ same name (`omarchy-cllpse-theme-dark` / `-light`).
   A window showing a playing video stays at `1 1` too, focused or not; paused,
   or with another tab in front, it dims as usual. The signal is the idle
   inhibitor a player holds while it plays, which Hyprland ties to a window
-  (`inhibitingIdle` in `hyprctl clients -j`). Chromium keeps it while the
-  playing tab is in the background, so for Chromium the site of the tab in view
-  (the last ` - ` part of the window title, `YouTube` for every YouTube page)
-  is recorded when the flag first shows, and the window counts only while the
-  tab in view is on that site. A checker in `looknfeel-decoration.lua` sets a
+  (`inhibitingIdle` in `hyprctl clients -j`). In Chromium it is Blink's video
+  wake lock, which a background tab gives up (`VideoWakeLock::ShouldBeActive`
+  asks for a visible page; read in the source, not measured), so the flag
+  already follows the tab in view. Until 2026-12-05 the checker assumed the
+  opposite and matched the site in the window title against the one recorded
+  when the flag rose; the record went stale whenever the flag stayed up across
+  a switch between two playing tabs. A checker in `looknfeel-decoration.lua` sets a
   `video-playing` tag that a `1 1` rule matches. Hyprland has no event for the
   flag, so focus, title and workspace changes re-check, and a 500ms timer runs
   only while a visible window has the tag (a video pausing or ending while you
   are elsewhere is the one case no event catches). One check is ~10µs with four
-  windows. Known gaps: another tab on the same site in front of a playing one
-  keeps the window opaque, and a video Chromium starts while none of its
-  windows has focus (autoplay while you are elsewhere) may raise no flag.
+  windows. Known gaps: a picture-in-picture video keeps its lock with its tab
+  in the background, so the window behind it stays opaque, and a video
+  Chromium starts while none of its windows has focus (autoplay while you are
+  elsewhere) may raise no flag.
   Because `blur.ignore_opacity` is true, a semi-transparent window has the full
   blur pass rendered behind it, so unfocused windows read as glass over whatever
   is beneath. That is the intended effect, which is why `dim_inactive` is

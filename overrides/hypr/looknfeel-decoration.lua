@@ -152,13 +152,25 @@ o.window(".*[Ff]igma.*", { tag = "-transparent-window", opacity = "1 1" })
 --
 -- The signal is the idle inhibitor: a player asks the compositor to keep the
 -- screen awake while it plays, and Hyprland ties that request to a window
--- (`inhibiting_idle` here, `inhibitingIdle` in `hyprctl clients -j`). Other
--- players (mpv) count while they hold it. Chromium attaches it to whichever of
--- its windows has focus when playback starts and keeps it while the tab is in
--- the background, so for Chromium the site of the tab in view -- the last
--- " - " part of the window title, "YouTube" for every YouTube page -- is
--- recorded when the flag first shows, and the window counts as playing only
--- while the tab in view is on that site.
+-- (`inhibiting_idle` here, `inhibitingIdle` in `hyprctl clients -j`). Players
+-- like mpv count while they hold it. In Chromium it is Blink's video wake lock
+-- (VideoWakeLock::ShouldBeActive in third_party/blink/renderer/core/html/
+-- media/video_wake_lock.cc, read 2026-12-05, not measured): a playing video on
+-- a visible page, audible or else over 75% in view and over a fifth of the
+-- viewport. A background tab is not a visible page, so the lock goes with the
+-- tab and the flag already says whether the tab in view plays. Audio alone
+-- takes kPreventAppSuspension, which power_save_blocker_linux.cc keeps off the
+-- screensaver, so it raises no flag. Chromium puts the inhibitor on whichever
+-- of its windows has focus when its first lock is taken.
+--
+-- Until 2026-12-05 the checker assumed Chromium kept the flag for a
+-- background tab: it recorded the site in the title (the last " - " part)
+-- when the flag rose and counted the window only while the tab in view was on
+-- that site. The record reset only when the flag was seen down, which a
+-- switch between two playing tabs can skip (the lock is dropped and retaken
+-- within milliseconds, between two checks), so it went stale: a news
+-- article's title stood as the site while a YouTube video played in front,
+-- dimmed whenever the window lost focus.
 --
 -- Hyprland has no event for the flag. Focus, title and workspace changes
 -- re-check, and a 500ms timer runs only while a visible window has the tag:
@@ -171,11 +183,11 @@ o.window(".*[Ff]igma.*", { tag = "-transparent-window", opacity = "1 1" })
 -- reports no flag for a surface it is not showing, and clearing the tag there
 -- would flash the video dim on the way back.
 --
--- Known gaps: another tab on the same site in front of a playing one keeps
--- the window opaque; a video Chromium starts while none of its windows has
--- focus (autoplay while you are elsewhere) may get no flag; a reload while a
--- video plays in a background tab records the wrong site until the next
--- pause and play.
+-- Known gaps: a video in picture-in-picture keeps its lock with its tab in
+-- the background, so the window behind it stays opaque with another tab in
+-- front; a video Chromium starts while none of its windows has focus
+-- (autoplay while you are elsewhere) may get no flag; a muted video under
+-- the size and visibility thresholds above takes no lock and dims.
 --
 -- Some apps hold the inhibitor with no video in them. The Claude app
 -- (com.anthropic.Claude, Electron) does: on 2026-10-17 it reported
@@ -192,41 +204,21 @@ local function has_tag(w, name)
   return false
 end
 
-local function site_of(title)
-  local page = title:gsub(" %- Chromium$", "")
-  return page:match(".* %- (.-)$") or page
-end
-
 -- Classes that inhibit idle without showing video (see the opacity block).
 local not_video = { ["com.anthropic.Claude"] = true }
 
-local video_site = {} -- window address -> the site its video started on
 local video_timer, video_poll
 
 local function sync_video_tags()
-  local open, watching = {}, false
+  local watching = false
   for _, w in ipairs(hl.get_windows({})) do
-    local addr = tostring(w.address)
-    open[addr] = true
     local ws = w.workspace
     if ws and ws.visible then
       local playing = w.inhibiting_idle == true and not not_video[w.class or ""]
-      if not playing then
-        video_site[addr] = nil
-      elseif has_tag(w, "chromium-based-browser") then
-        local site = site_of(w.title or "")
-        video_site[addr] = video_site[addr] or site
-        playing = video_site[addr] == site
-      end
       if playing ~= has_tag(w, "video-playing") then
         hl.dispatch(hl.dsp.window.tag({ tag = (playing and "+" or "-") .. "video-playing", window = w }))
       end
       watching = watching or playing
-    end
-  end
-  for addr in pairs(video_site) do
-    if not open[addr] then
-      video_site[addr] = nil
     end
   end
   video_timer:set_enabled(watching)
