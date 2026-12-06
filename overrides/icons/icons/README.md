@@ -111,7 +111,7 @@ its old `iconSize * 0.9`, so in the switcher a padded mark is as large as an
 edge-to-edge one was. A file padded more or less than its neighbours renders a
 different size, with no per-asset compensation anywhere. Every file in this
 directory and in the switcher's `icons/` is padded so, bar `pi` (inset further,
-on purpose) and `cllpse-browser` (the user's own, left unpadded).
+on purpose) and `brwsr` (the user's own, left unpadded).
 
 Before that the contract was edge-to-edge on the long axis (and "inside a
 square canvas" until that was checked against the code), and before that a

@@ -298,7 +298,7 @@ must not be — a ratio baked into the QML is what caused the 256/200 mess both
 READMEs now retract. **Fix the file.**
 
 **Two marks deliberately differ.** `pi` is inset further (59%, 74% before the
-padding; its own XML comment says why), and `cllpse-browser`, the user's own
+padding; its own XML comment says why), and `brwsr`, the user's own
 design, is left unpadded (93% × 100%), so it draws 1.25× the others. The script
 prints a `viewBox` for both; that is the script working, not a finding.
 
@@ -367,7 +367,7 @@ looked.
 A wide wordmark (`npm`, `bat`, `systemd`) correctly fills 80% of its long axis
 and stays short. That is the logo, not missing padding — do not stretch it.
 
-**`cllpse-browser` carries two edits for Qt**, both pixel-identical in rsvg: its
+**`brwsr` carries two edits for Qt**, both pixel-identical in rsvg: its
 Figma masks' shapes are white (QtSvg 6.12 ignores `mask-type:alpha` and reads
 a mask as luminance, which dimmed the whole mark), and its blurred group holds
 a `fill-opacity="0"` rect spanning the filter region (QtSvg cuts a blur at its
