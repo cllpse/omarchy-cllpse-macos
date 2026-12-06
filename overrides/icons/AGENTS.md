@@ -285,10 +285,22 @@ the file.
 
 ## 4. Align the sizing
 
-The switcher draws the image at `iconDrawn` with `PreserveAspectFit`, so a mark
-padded inside its own canvas is scaled to that canvas and comes out small. There
-is no compensation at draw time and there must not be — a ratio baked into the
-QML is what caused the 256/200 mess both READMEs now retract. **Fix the file.**
+**Every mark is padded: its `viewBox` is its ink's own box grown 1.25× about the
+centre, 12.5% a side, so the ink fills 80% of the long axis.** Since
+2026-12-06; until then every mark was edge-to-edge. The margin is for the
+surfaces that draw these files as they are, from `~/.icons`: the Omarchy menu,
+its dock and app grid, and the supermenu. The switcher draws them in a box
+1.25× its old one (`iconDrawn = display + xs` in `Hud.qml`), so there a padded
+mark is as large as an edge-to-edge one was. Every consumer uses
+`PreserveAspectFit`, so a mark padded more or less than its neighbours comes
+out a different size. There is no per-asset compensation at draw time and there
+must not be — a ratio baked into the QML is what caused the 256/200 mess both
+READMEs now retract. **Fix the file.**
+
+**Two marks deliberately differ.** `pi` is inset further (59%, 74% before the
+padding; its own XML comment says why), and `cllpse-browser`, the user's own
+design, is left unpadded (93% × 100%), so it draws 1.25× the others. The script
+prints a `viewBox` for both; that is the script working, not a finding.
 
 **Measure the alpha extent, never a colour trim.** `magick -trim` trims whatever
 colour the corner pixel is, so on a mark with a full-bleed background it eats
@@ -296,7 +308,7 @@ the background and reports the inner shape. Retightening to that is what once
 cropped `hunk`'s box down to sit behind its own glyph.
 
 ```bash
-# Measure one file: visible extent as a fraction of its canvas.
+# Measure one file: ink as a fraction of its canvas, and the padded viewBox.
 python3 - <<'PY' path/to/new-icon.svg
 import re, subprocess, sys
 p = sys.argv[1]
@@ -307,31 +319,37 @@ m = re.search(r'''<svg\b[^>]*?\bviewBox\s*=\s*["']([^"']+)["']''', s, re.S)
 minx, miny, w, h = [float(x) for x in re.split(r'[\s,]+', m.group(1).strip())]
 S = max(1.0, 800.0 / max(w, h)); W, H = round(w*S), round(h*S)
 subprocess.run(["rsvg-convert","-w",str(W),"-h",str(H),p,"-o","/tmp/_i.png"], check=True)
-mn = subprocess.run(["magick","/tmp/_i.png","-alpha","extract","-format","%[fx:minima]","info:"],
-                    capture_output=True, text=True).stdout.strip()
-if float(mn) > 0.99:
-    print("FULL BLEED - nothing transparent. Leave the viewBox alone."); raise SystemExit
-bb = subprocess.run(["magick","/tmp/_i.png","-alpha","extract","-format","%@","info:"],
-                    capture_output=True, text=True).stdout.strip()
+# Alpha only, and a transparent pixel round it, so the trim always trims
+# transparency: a full-bleed or round-cornered background is measured whole.
+bb = subprocess.run(["magick","/tmp/_i.png","-alpha","extract","-bordercolor","black",
+                     "-border","1","-format","%@","info:"], capture_output=True, text=True).stdout.strip()
 iw, ih, ix, iy = [float(x) for x in re.match(r'(\d+)x(\d+)\+(-?\d+)\+(-?\d+)', bb).groups()]
+ix, iy = ix - 1, iy - 1
 f = lambda v: ("%.4f" % v).rstrip("0").rstrip(".") or "0"
-print("fills %.0f%% x %.0f%% of its canvas" % (iw/W*100, ih/H*100))
-if max(iw/W, ih/H) < 0.99:
-    print('tighten to: viewBox="%s %s %s %s"  width="%s" height="%s"'
-          % (f(minx+ix/S), f(miny+iy/S), f(iw/S), f(ih/S), f(iw/S), f(ih/S)))
+print("ink fills %.0f%% x %.0f%% of its canvas" % (iw/W*100, ih/H*100))
+if abs(max(iw/W, ih/H) - 0.8) > 0.01:
+    x, y, bw, bh = minx + ix/S, miny + iy/S, iw/S, ih/S   # the ink's own box
+    print('pad to: viewBox="%s %s %s %s"  width="%s" height="%s"'   # grown 1.25x, 12.5% a side
+          % (f(x - bw/8), f(y - bh/8), f(bw*1.25), f(bh*1.25), f(bw*1.25), f(bh*1.25)))
 else:
-    print("already edge-to-edge on its long axis - leave it")
+    print("padded: ink is 80% of its long axis - leave it")
 PY
 ```
 
-**Two guards, and a mark with a background needs both.** The full-bleed test
-catches a background that reaches the canvas edge (`tldr`: nothing
-transparent, so the script refuses; `grok` did too while it still carried its
-rect). It does *not* catch a background with **rounded corners** — `hunk`
-gained `rx="2"` and now has transparent corners, so it reads as 0 min-alpha.
-The 99%-coverage test is what stops that one: its visible extent is still
-100% x 100%, so there is nothing to tighten. Verified on all three. Never
-remove one of those checks on the grounds that the other covers it.
+**The transparent border before the trim is what lets a background be
+measured.** The script used to refuse a full-bleed mark (`tldr`: nothing
+transparent, so `%@` trimmed the opaque background itself), and stop at a
+99%-coverage test for a background with **rounded corners** (`hunk`'s
+`rx="2"`, `herdr-app`'s smoothed-corner tile). With a transparent pixel round
+the render, the trim always trims transparency, and all three measure as their
+whole box: checked on their unpadded and padded copies, 2026-12-06, where the
+unpadded ones print exactly the `viewBox` the padding gave them.
+
+**A length in `%` of the canvas grows with the padding.** `tldr`'s background
+was `<rect width="100%" height="100%">`, which a padded `viewBox` stretched
+from the old origin to the new far edge, off-centre. It is pinned to `800`,
+the old canvas, and renders pixel-identical. Pin any such length before
+padding; a `%` on a gradient is relative to its shape and is fine.
 
 The script reads the **root `<svg>` element's** `viewBox`, with comments
 stripped first. It used to take the first `viewBox=` anywhere in the file, and
@@ -341,18 +359,21 @@ stripped first. It used to take the first `viewBox=` anywhere in the file, and
 
 Apply the printed `viewBox`, **and `width`/`height` with it** — if they disagree
 with the new canvas, rsvg reintroduces the original aspect and the change does
-nothing. Reference points: `com.mitchellh.ghostty` fills 99% x 100%;
-`figma-desktop` filled 52% x 78% before it was tightened, which is exactly how
-much smaller than its neighbours it looked. `pi` fills 74% x 74% and is the one
-mark that is **supposed** to — inset on purpose, because a solid blocky mark
-reads heavier than the thin-stroked ones beside it, and its own file carries an
-XML comment saying so. A `tighten to:` line for that one is the script working,
-not a finding. It reads `19.8187 19.8187 111.3625 111.3625`: the
-`20 20 111 111` that comment promises, plus one rasterised pixel of
-antialiasing a side (0.19 units at the 800px render).
+nothing. Reference points: `com.mitchellh.ghostty` filled 99% x 100% before
+the padding and 80% since; `figma-desktop` filled 52% x 78% before it was
+first tightened, which is exactly how much smaller than its neighbours it
+looked.
 
-A wide wordmark (`npm`, `bat`, `systemd`) correctly fills its long axis and stays
-short. That is the logo, not padding — do not stretch it.
+A wide wordmark (`npm`, `bat`, `systemd`) correctly fills 80% of its long axis
+and stays short. That is the logo, not missing padding — do not stretch it.
+
+**`cllpse-browser` carries two edits for Qt**, both pixel-identical in rsvg: its
+Figma masks' shapes are white (QtSvg 6.12 ignores `mask-type:alpha` and reads
+a mask as luminance, which dimmed the whole mark), and its blurred group holds
+a `fill-opacity="0"` rect spanning the filter region (QtSvg cuts a blur at its
+source's bounding box, a hard edge on the left). That rect is not an export
+artefact. The teal's `feTurbulence` noise has no Qt support and draws flat.
+`omarchy-cllpse-plugin-switcher/AGENTS.md` has the same note.
 
 ## 5. Verify
 

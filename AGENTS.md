@@ -49,15 +49,17 @@ Icons live in two directories, keyed two different ways. See
 1. Determine if the mark should be recoloured (`icons/`) or kept verbatim
    (`verbatim/`). Recoloured only for silhouettes; anything defined by
    colour boundaries goes in verbatim.
-2. Fit the SVG's `viewBox` to its **ink**, edge to edge; it need not be
-   square. Both the menu and the switcher draw into a square box with
-   `PreserveAspectFit`, so a tight non-square mark draws exactly as large as
-   the same art padded square (measured with an offscreen Qt render), while
-   padding *inside* the box makes it small. No background shape either: a
-   repainted mark turns it into a solid square. See
+2. Fit the SVG's `viewBox` to its **ink**, then grow it 1.25× about the
+   centre: 12.5% a side, ink 80% of the long axis, like every other mark
+   since 2026-12-06 (`overrides/icons/AGENTS.md` §4 has the script that prints
+   it). It need not be square. Both the menu and the switcher draw into a
+   square box with `PreserveAspectFit`, so a non-square mark draws exactly as
+   large as the same art padded square (measured with an offscreen Qt render),
+   while a margin other than its neighbours' makes it a different size. No
+   background shape either: a repainted mark turns it into a solid square. See
    `overrides/icons/icons/README.md` and
    `omarchy-cllpse-plugin-switcher/AGENTS.md`. (This step used to require a
-   square `viewBox`.)
+   square `viewBox`, and until 2026-12-06 an edge-to-edge one.)
 3. The filename must match the **desktop entry's `Icon=`** for the Omarchy
    menu to find it. For the switcher, a second copy named for the **window
    class** may be needed (they often differ).

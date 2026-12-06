@@ -42,8 +42,9 @@ they overflowed their box and clipped, while the rasters beside them looked
 small and off-centre. Two conventions, one of them invisible unless you read the
 sync script.
 
-So there is one now: every drop-in is edge-to-edge, and the switcher draws at
-ink size with no ratio at all. An app whose icon exists only as a raster keeps
+So there is one now: every drop-in carries the same margin (edge-to-edge until
+2026-12-06, 12.5% a side since), and the switcher draws them all in one box
+with no per-asset ratio at all. An app whose icon exists only as a raster keeps
 its Nerd Font glyph, which is the flat look regardless, and is what an app with
 no drop-in has always fallen back to. `aether`, `cliamp`, `helium` and
 `LimineSnapperSync` were the four dropped on that basis; a vector for any of
@@ -97,26 +98,31 @@ with those properties to check: `figma-desktop` as shipped
 (tight) and `cursor` (the same art padded square) drew the same 84×96. What
 does change the drawn size is ink that stops short of the canvas on its long
 axis, which is the next point. [`../AGENTS.md`](../AGENTS.md) has the script
-that measures it and prints the tight `viewBox`.
+that measures it and prints the padded `viewBox`.
 
 `width` and `height` have to agree with the `viewBox`, or rsvg reintroduces the
 original aspect and the change is undone.
 
-**Do not inset the mark.** An earlier revision of this file asked for a 200px
-mark on a 256px canvas. That was real once — `app-icons.sh` trimmed each raster
-and re-padded it to exactly that ratio, and the switcher undid the 200/256 at
-draw time — but both halves are gone with the rasters. `Hud.qml` now draws the Image at
-`iconDrawn` — a flat `iconSize * 0.9` — with no ink-ratio compensation in it, so
-a file padded to 78% renders about a fifth *smaller* than its neighbours rather
-than correctly. Edge-to-edge on the long axis is the whole contract (it said
-"inside a square canvas" until the section above was checked against the
-code). Every file in this directory and in the switcher's `icons/` is
-edge-to-edge, bar `pi`, inset on purpose; the canvases are not all square — 6 of
-the 19 here (7 of 26 until `org.gnome.DiskUtility` moved to `verbatim/` on
-2026-11-13) and 28 of the switcher's 105 are tight to their ink,
-`superset` the seventh and twenty-eighth since 2026-10-29, `com.t3tools.T3Code`
-the sixth and twenty-seventh since 2026-10-16, `grok` the fifth and
-twenty-sixth since 2026-10-09 (it was 4 and 25).
+**Pad the mark: 12.5% a side, so its ink fills 80% of the long axis.** Every
+mark's `viewBox` is its ink's own box grown 1.25× about the centre, since
+2026-12-06. The menu, its dock and the supermenu draw these files as they are
+and show the margin; `Hud.qml` draws them at `iconDrawn = display + xs`, 1.25×
+its old `iconSize * 0.9`, so in the switcher a padded mark is as large as an
+edge-to-edge one was. A file padded more or less than its neighbours renders a
+different size, with no per-asset compensation anywhere. Every file in this
+directory and in the switcher's `icons/` is padded so, bar `pi` (inset further,
+on purpose) and `cllpse-browser` (the user's own, left unpadded).
+
+Before that the contract was edge-to-edge on the long axis (and "inside a
+square canvas" until that was checked against the code), and before that a
+200px mark on a 256px canvas, from when `app-icons.sh` trimmed each raster and
+re-padded it to that ratio and the switcher undid the 200/256 at draw time.
+The canvases are not all square: 6 of the 19 here (7 of 26 until
+`org.gnome.DiskUtility` moved to `verbatim/` on 2026-11-13) and 28 of the
+switcher's 105 follow their ink's own aspect, `superset` the seventh and
+twenty-eighth since 2026-10-29, `com.t3tools.T3Code` the sixth and
+twenty-seventh since 2026-10-16, `grok` the fifth and twenty-sixth since
+2026-10-09 (it was 4 and 25).
 
 **Strip export artefacts.** Design tools emit invisible bounding rectangles —
 `<rect … fill-opacity="0">` spanning the canvas. They draw nothing today, but
