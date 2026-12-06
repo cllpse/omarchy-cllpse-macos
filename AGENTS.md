@@ -133,7 +133,7 @@ set.
 
 ## Verify icon alignment between repos
 
-Both this repo and the switcher submodule carry the same 104 marks. They can
+Both this repo and the switcher submodule carry the same 105 marks. They can
 silently drift.
 
 ```bash
