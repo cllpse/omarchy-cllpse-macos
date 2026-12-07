@@ -61,7 +61,9 @@ notifications canvas is the same shape (always mapped, 873x2160 down the right
 edge, opaque cards), so it left our layer blur rule that day: a stand-in strip
 under the rule took the open switcher from 7-12% to 28-29% late frames. A new
 always-mapped layer under a blur rule is the same cost again: check
-`hyprctl layers` after a bump. Probe: `hyprctl layers -j | jq -r
+`hyprctl layers` after a bump. What is left (2.4% late) the switcher keeps: a
+card-sized surface would bound its repaints, and was weighed and left for
+those two points (`reference/window-switcher-notes.md`, *Look*). Probe: `hyprctl layers -j | jq -r
 '.[].levels[][].namespace' | grep -c omarchy-dock` prints 0. See
 `overrides/omarchy/README.md`, section 7.
 

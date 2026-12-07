@@ -964,6 +964,23 @@ plugin-side theming. Under **omarchy-cllpse-theme** that means:
   the output's rate) without it, Qt rendering in ~0ms in both. It was taken out
   of the rule. Add it back only alongside a translucent card, and expect the
   60 fps.
+- **Other layers' blur costs it too, and the surface stays full-screen
+  anyway (2026-12-07).** Qt marks the whole surface changed on every frame it
+  draws, so each frame of the fade and each step has Hyprland repaint the whole
+  output and re-run every blur on it, invisible layers included. Lag over a
+  `brwsr` window led to two: Omarchy 4.6's dock tucked on auto-hide (an
+  invisible 3840x311 strip, blurred by `dock-glassy`) and the always-mapped
+  notifications canvas (873x2160, under our layer blur rule). A 12 px
+  Quickshell probe timing compositor frames at 165 Hz, the strip open and
+  stepped every 250 ms: 27–32% of frames late with both, 2.4% with neither,
+  0–1% with blur off entirely. The dock is off (`overrides/omarchy/README.md`, section 7) and
+  notifications left the rule (`looknfeel-decoration.lua`).
+  A surface only as tall as the card and its handle row, with a never-drawn
+  full-screen one beside it for the click-away and the corner cut-outs, would
+  bound each repaint to that band. Weighed and left: it buys at most the last
+  ~2 points, splits input across two surfaces, and the drag ghost either clips
+  at the band's edge or redraws the full-screen surface while it moves. If the
+  strip stutters again, check `hyprctl layers` for a new blurred one first.
 
 ### Icons
 
