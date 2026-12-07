@@ -337,12 +337,13 @@ cllpse_macos_blur = {
   noise = 0.02,
   brightness = 1.0,
   contrast = 1.0,
-  -- No blur behind an app's popups (right-click menus, dropdowns): Hyprland's
-  -- default, and what this desktop had until Omarchy 4.6's glass.lua turned
-  -- it on (2026-12-07); restored on request the same day. Not the shell's
-  -- menus: those are layer surfaces, and blur_popups in the layer rule below
-  -- covers them.
-  popups = false,
+  -- Blur behind an app's popups (right-click menus, dropdowns), where a popup
+  -- is translucent. Hyprland's default is off, and it was off here until
+  -- Omarchy 4.6's glass.lua turned it on (2026-12-07). Kept on request the same
+  -- day (off for an hour in between), and set here so it holds without a
+  -- glassy toggle. Not the shell's menus: those are layer surfaces, and
+  -- blur_popups in the layer rule below covers them.
+  popups = true,
 }
 
 -- ── Unfocused window dim: OFF, deliberately ────────────────────────────────
