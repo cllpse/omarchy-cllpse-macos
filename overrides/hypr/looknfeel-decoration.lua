@@ -283,10 +283,10 @@ sync_video_tags()
 -- sets its own blur (size 4, passes 2, brightness 0.75, vibrancy 0.35), and
 -- the toggles load after hypr.looknfeel. From then until the fix the
 -- unfocused window's blur was Omarchy's. hyprland-env.lua's block, at the end
--- of hyprland.lua after the toggles, applies this same table again. Keys
--- glass.lua sets and this does not (popups, xray, new_optimizations) stay as
--- the toggle leaves them. Probe: `hyprctl getoption decoration:blur:passes`
--- reads 5.
+-- of hyprland.lua after the toggles, applies this same table again. Two keys
+-- glass.lua sets are not here, and it sets them to Hyprland's defaults anyway
+-- (xray false, new_optimizations true). Probe: `hyprctl getoption
+-- decoration:blur:passes` reads 5.
 cllpse_macos_blur = {
   enabled = true,
   size = 3,
@@ -337,6 +337,12 @@ cllpse_macos_blur = {
   noise = 0.02,
   brightness = 1.0,
   contrast = 1.0,
+  -- No blur behind an app's popups (right-click menus, dropdowns): Hyprland's
+  -- default, and what this desktop had until Omarchy 4.6's glass.lua turned
+  -- it on (2026-12-07); restored on request the same day. Not the shell's
+  -- menus: those are layer surfaces, and blur_popups in the layer rule below
+  -- covers them.
+  popups = false,
 }
 
 -- ── Unfocused window dim: OFF, deliberately ────────────────────────────────

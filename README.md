@@ -257,7 +257,7 @@ same name (`omarchy-cllpse-theme-dark` / `-light`).
   `decoration.border_part_of_window = false` (border drawn outside each window,
   since 2026-10-30), enables `decoration.blur` (size 3,
   passes 5, vibrancy 0.50, vibrancy_darkness 0.50, noise 0.02, brightness/contrast
-  1.0), sets `general.border_size = 3` (one over Omarchy's default 2, since 2026-10-16) with `gaps_in = 12` / `gaps_out = 24` (§5's Apple 8pt grid, `md`/`xxl` steps),
+  1.0, popups off; re-applied after Omarchy 4.6's glassy toggles), sets `general.border_size = 3` (one over Omarchy's default 2, since 2026-10-16) with `gaps_in = 12` / `gaps_out = 24` (§5's Apple 8pt grid, `md`/`xxl` steps),
   overrides window opacity to `1.0 0.875` (re-matched onto browsers directly too,
   since Omarchy pins those to their own `1.0 0.985` otherwise, and lifted back to
   `1 1` on a window showing a playing video), and divides every `hl.animation` leaf's
