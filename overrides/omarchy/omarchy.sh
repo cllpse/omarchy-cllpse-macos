@@ -89,6 +89,28 @@ else
   rm -f "$_want"
 fi
 
+# See README.md (7). Omarchy 4.6's dock, off. Set to auto-hide it stays mapped
+# as an invisible, blurred 3840x311 strip, so every full-screen redraw (the
+# switcher's) re-blurred it: 27% of frames late with the switcher open, 2%
+# with the dock off (2026-12-07). Through Omarchy's own command rather than
+# jq: it also brings minimized windows back and drops the dock-glassy toggle.
+# Skipped under --bar-only, like every key but the layout.
+if [[ $bar_only == false ]]; then
+  if ! command -v omarchy-dock >/dev/null 2>&1; then
+    skip "no omarchy-dock (Omarchy before 4.6) — no dock to turn off"
+  else
+    _dock=$(omarchy-dock visibility 2>/dev/null || true)
+    record_prior "$STATE/previous-dock-visibility" "$_dock" "off"
+    if [[ $_dock == off ]]; then
+      skip "dock already off"
+    elif omarchy-dock visibility off >/dev/null 2>&1; then
+      say "dock -> off (its layer unmapped, dock-glassy dropped)"
+    else
+      skip "omarchy dock visibility off failed — dock left as it was"
+    fi
+  fi
+fi
+
 # See README.md (5). The bar's widget order is drag-reorderable with no setting
 # to turn that off, so it is restored once per session instead of defended.
 if [[ $bar_only == false ]]; then

@@ -492,6 +492,19 @@ if [[ -f $shell_json ]]; then
   rm -f "$_shell"
 fi
 
+# Omarchy's dock: back to the visibility recorded at first apply, through
+# Omarchy's own command, which puts the dock-glassy toggle back with it.
+# Nothing recorded means it was off already.
+if [[ -s $STATE/previous-dock-visibility ]] && command -v omarchy-dock >/dev/null 2>&1; then
+  prev="$(<"$STATE/previous-dock-visibility")"
+  if omarchy-dock visibility "$prev" >/dev/null 2>&1; then
+    say "dock visibility -> $prev"
+    rm -f "$STATE/previous-dock-visibility"
+  else
+    say "  could not set the dock back to $prev — left as it is"
+  fi
+fi
+
 # Display scaling + text size: put back only what was recorded at first apply.
 # Nothing recorded means the machine already matched display.conf, so there is
 # nothing of its own to restore.

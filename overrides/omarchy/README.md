@@ -1,6 +1,6 @@
 # Omarchy shell.json
 
-Five targeted jq writes into the shell config: the window-switcher and supermenu plugins, a transparent bar, the recorded bar layout and the disabled first-party plugins.
+Five targeted jq writes into the shell config: the window-switcher and supermenu plugins, a transparent bar, the recorded bar layout and the disabled first-party plugins. And Omarchy's dock turned off, through its own command (section 7).
 
 ## 1. Targeted key writes into ~/.config/omarchy/shell.json
 
@@ -160,7 +160,7 @@ Omarchy's `omarchy.clock` although no clock is in the layout: with the anchor
 absent `Bar.qml`'s `hasAnchor` is false and the center section just centres as
 a block (`Bar.qml:1538`), so the key is inert until a clock comes back. The
 pre-existing values are recorded once for `revert.sh`, refusing values already
-ours
+ours. **The dock**: off, through `omarchy dock visibility off` (section 7)
 
 ## 6. A declared third-party widget that isn't installed
 
@@ -192,3 +192,39 @@ that it knows nothing about any particular plugin.
 Skipped under `--bar-only`: the boot hook has no terminal to print to.
 
 Script: [`omarchy.sh`](omarchy.sh) — runnable on its own; [`../apply.sh`](../apply.sh) owns the order.
+
+## 7. Omarchy's dock, off
+
+Omarchy 4.6 added a dock (`omarchy.dock`, layer `omarchy-dock`), and the
+2026-12-07 update switched on `dock-glassy`, which blurs the layer's whole box.
+This machine had it on `hidden`, auto-hide: the dock tucks below the bottom
+edge and slides up when the pointer reaches it. Tucked, the layer **stays
+mapped**: an invisible 3840x311 strip across the bottom of the screen, blurred
+in full on every frame that damages any of it. Only `off` unmaps it
+(`DockWindow.qml`: `present` is false only then).
+
+That cost landed on the window switcher. Its layer is full-screen, and every
+redraw (the fade, the highlight moving) damages the whole screen, so each one
+paid the dock's blur. Measured 2026-12-07 at 165 Hz, a 12 px Quickshell probe
+timing every compositor frame while the switcher was open and stepped every
+250 ms:
+
+| Over | Switcher | Dock auto-hidden | Dock off | Blur off |
+|---|---|---|---|---|
+| brwsr | closed | 163 fps, 1% late | 165, 0% | 165, 0% |
+| brwsr | open | 128 fps, 27% late | 161, 2% | 163–165, 0–1% |
+| Ghostty | open | 124 fps, 32% late | 158, 4% | 165, 0% |
+
+The probe alone, inside the strip, cost Hyprland 11% GPU with blur on and 2%
+with it off; with the dock off it costs 2% with blur on.
+
+Through Omarchy's own command rather than a jq key: `omarchy dock visibility
+off` also returns minimized windows to their workspaces (the dock is where they
+wait) and runs `sync-glass`, which deletes the `dock-glassy` toggle. The value
+before the first apply is recorded in `$STATE/previous-dock-visibility`, and
+`revert.sh` hands it back to the same command, which puts the toggle back too.
+Skipped under `--bar-only`, and on an Omarchy without `omarchy-dock`.
+
+To have the dock back: `omarchy dock visibility hidden` (or `always`,
+`first-app`), and delete the block in `omarchy.sh`, or the next apply turns it
+off again.

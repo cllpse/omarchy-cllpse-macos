@@ -37,13 +37,30 @@ outside the folder break. Keep real files in `backgrounds/`.
 `default.hypr.toggles` (`~/.local/state/omarchy/toggles/hypr/*.lua`). Our
 overrides live in the user files and beat everything before them, but not
 the toggles: Omarchy 4.6's glassy ones (`dock-glassy`, switched on by the
-2026-12-07 update; `bar-glassy`, `window-glassy`) run `default/hypr/glass.lua`,
-which sets a blur of its own, 4/2 at brightness 0.75. From that update until
+2026-12-07 update and gone the same day with the dock, below; `bar-glassy`,
+`window-glassy`) run `default/hypr/glass.lua`, which sets a blur of its own,
+4/2 at brightness 0.75. From that update until
 the fix, the unfocused window blurred through Omarchy's settings. What must beat a toggle goes in
 `hyprland-env.lua`, whose block ends `hyprland.lua` after the toggles: the
 keyboard layout, and the blur again (the global `cllpse_macos_blur`, defined
 in `looknfeel-decoration.lua`). A toggle applies through a full reload, so
 that order holds. Probe: `hyprctl getoption decoration:blur:passes` reads 5.
+
+### A blurred layer costs blur on every frame that touches it, seen or not
+
+Hyprland re-runs a layer's blur on every frame whose damage reaches the
+layer's box, including where `ignore_alpha` leaves nothing drawn. The window
+switcher is a full-screen layer, so every redraw of it (the fade, the
+highlight moving) pays for each blurred layer on screen. Omarchy 4.6's dock on
+`hidden` (auto-hide) stays mapped while tucked, an invisible 3840x311 strip
+that `dock-glassy` blurred: with the switcher open, 27% of frames missed their
+vblank at 165 Hz; with the dock off, 2%; with blur off, 0-1% (2026-12-07). Only
+`visibility = off` unmaps the layer, so `apply.sh omarchy` turns the dock off
+through `omarchy dock visibility off`, which drops the toggle too. A new
+always-mapped layer under a blur rule is the same cost again: check
+`hyprctl layers` after a bump. Probe: `hyprctl layers -j | jq -r
+'.[].levels[][].namespace' | grep -c omarchy-dock` prints 0. See
+`overrides/omarchy/README.md`, section 7.
 
 ### Window opacity works through a tag
 

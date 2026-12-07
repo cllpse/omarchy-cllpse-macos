@@ -72,7 +72,8 @@ hl.config({
 })
 
 -- The window blur, again, after the toggles. Omarchy 4.6's glassy toggles
--- (dock-glassy among them, on since the 2026-12-07 update) run
+-- (dock-glassy among them, on from the 2026-12-07 update until step 7h
+-- turned the dock off the same day; bar-glassy and window-glassy remain) run
 -- default/hypr/glass.lua, which sets a blur of its own, and they load after
 -- hypr.looknfeel, so without this the unfocused window blurred through
 -- Omarchy's 4/2 at brightness 0.75 instead of ours. The values live in one

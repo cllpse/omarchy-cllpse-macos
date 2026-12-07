@@ -61,7 +61,7 @@
 #   7e.  launcher entries: Figma Desktop, T3 Code's window class       applications/
 #   7f.  app icons for the menu (repainted + verbatim)                 icons/
 #   7f2. post-update repair hook                                       hooks/
-#   7h.  Omarchy shell.json: switcher, bar, disabled plugins           omarchy/
+#   7h.  Omarchy shell.json: switcher, bar, disabled plugins, dock off omarchy/
 #   7i.  Tailscale SSH -- no sshd, no open port                      tailscale/
 #   7j.  Flea: folders, Show in folder, file dialogs, SUPER+ALT+SPACE  flea/
 #   7k.  Midi Fighter Twister: custom firmware, top-left push cycles
@@ -517,7 +517,7 @@ STEPS=(
   "applications||Launcher entries: Figma Desktop, T3 Code's class|run:applications|"
   "icons||App icons for the menu|run:icons|"
   "hooks||Post-update repair hook|run:hooks|"
-  "omarchy||Omarchy shell.json|run:omarchy|symlinks"
+  "omarchy||Omarchy shell.json, dock off|run:omarchy|symlinks"
   "tailscale||Tailscale SSH — no sshd, no open port|run:tailscale|"
   "flea||Flea: default file manager + file dialogs, SUPER+ALT+SPACE|run:flea|hypr"
   "twister|optin|Midi Fighter Twister: top-left push cycles its LED colour (custom firmware)|run:twister|"

@@ -279,7 +279,8 @@ sync_video_tags()
 --
 -- A global, not a local, because this file does not have the last word.
 -- Omarchy 4.6's glassy toggles (dock-glassy, which the update switched on on
--- 2026-12-07, bar-glassy, window-glassy) call default/hypr/glass.lua, which
+-- 2026-12-07 and step 7h's dock-off dropped the same day, bar-glassy,
+-- window-glassy) call default/hypr/glass.lua, which
 -- sets its own blur (size 4, passes 2, brightness 0.75, vibrancy 0.35), and
 -- the toggles load after hypr.looknfeel. From then until the fix the
 -- unfocused window's blur was Omarchy's. hyprland-env.lua's block, at the end
