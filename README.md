@@ -270,14 +270,16 @@ same name (`omarchy-cllpse-theme-dark` / `-light`).
   change; here it runs at the 60.6ms floor on `default`, the plugins' timing. It sets no border *colour*: both borders come from
   the active theme's `colors.toml` via the generated `hyprland.lua`.
   `looknfeel-decoration.lua` also carries an `hl.layer_rule` opting the Omarchy
-  shell surfaces (`omarchy-bar|notifications|osd|polkit|clipboard|emojis|`
-  `reminders|image-selector|network-qr|keyboard-panel|lock-preview`) into that
+  shell surfaces (`omarchy-bar|osd|polkit|clipboard|emojis|reminders|`
+  `image-selector|network-qr|keyboard-panel|lock-preview`) into that
   blur — `blur_popups` on, `ignore_alpha = 0.6`, which sits between the scrims
   (0.25) and the cards (all 1.0) so the dimmed backdrop stays sharp. The menu,
   the window switcher and the supermenu are left out. They are full-screen
   layers whose blur drew nothing (opaque cards, scrims off or under
   `ignore_alpha`), and it halved their frame rate while they animated: 120 →
-  60 fps, measured on the switcher. With every card opaque the blur is currently inert;
+  60 fps, measured on the switcher. Notifications left too (2026-12-07): its
+  layer stays mapped while idle, an invisible strip down the right edge, and
+  its blur cost the open switcher about a fifth of its frames. With every card opaque the blur is currently inert;
   the rule is kept so it returns if an alpha is lowered again. Additive to Omarchy's own `no_anim` layer rules.
 - **The window switcher opens from any screen corner as well as `SUPER+TAB`.**
   The plugin maps four one-pixel layer surfaces

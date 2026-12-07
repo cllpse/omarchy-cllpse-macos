@@ -334,7 +334,7 @@ The Omarchy column is [measured] from `shell.toml`; the macOS column is
 | menu scrim | 0.5 | **0.25** — the menu and the window switcher share this value literally: the switcher binds `Color.menu.scrim`, so retuning here moves both. It has to stay readable enough to pick the window you are switching to. *The switcher's scrim is switched off for now (`showScrim` in its `Hud.qml`), so this currently reaches only the menu; the binding is kept and applies again the moment it is turned back on* |
 | menu | 1.0 | **1.0** [chosen] — opaque. 0.92 ("near-opaque glass") shipped first and was taken to full opacity on request: SUPER+SPACE and the window switcher are read-at-a-glance surfaces, and at 0.92 whatever sits behind them reads through the text. Consequence: blur drew nothing on this surface, since an opaque pixel has nothing to blur through — and it was taken out of the blur rule, along with the window switcher and the supermenu that share its colours, because blurring a full-screen layer halved its animation frame rate (120 → 60 fps, measured on the switcher) |
 | tooltip | 0.97 | **1.0** [chosen] — opaque, via a `shell.tooltip.toml` added for this (0.97 was Omarchy's generated value, previously left alone as "already correct") |
-| notifications | 1.0 | **1.0** [chosen] — opaque, same reasoning as the menu (0.92 was the original figure). Blur is inert for it as a result |
+| notifications | 1.0 | **1.0** [chosen] — opaque, same reasoning as the menu (0.92 was the original figure). Blur drew nothing on it as a result, and it left the blur rule on 2026-12-07: Omarchy keeps its layer mapped while idle, an invisible 873×2160 strip, and blurring that cost the open window switcher 28–29% late frames against 7–12% (measured with a stand-in strip) |
 | lock | 0.8 | **1.0** [chosen] — opaque, via a `shell.lock.toml` added for this (0.8 was Omarchy's generated value, previously left alone as "already correct"). `selection-alpha` stays 0.45: a text-selection tint, not a surface |
 
 Scrims are deliberately excluded from blur. A card and the scrim behind it are
@@ -351,8 +351,9 @@ makes the effect reappear the moment any `background-alpha` is taken back below
 a full-screen layer — with Qt's render-loop timing, being in the rule held its
 animations to 60 fps on the 120Hz output against 120 fps without it, while
 drawing nothing. The menu, the switcher and the supermenu were taken out of the
-rule for that. The other full-screen surfaces still in it have not been
-measured. The scrims were
+rule for that, and on 2026-12-07 so was notifications, whose layer stays
+mapped while idle (see its row). The other full-screen surfaces still in it
+have not been measured. The scrims were
 deliberately left translucent, and they sit under `ignore_alpha` (0.6), so they
 were never blurred in the first place.
 

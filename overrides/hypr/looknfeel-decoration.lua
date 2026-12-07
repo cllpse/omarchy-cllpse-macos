@@ -391,15 +391,15 @@ hl.config({
 
 -- ── Blur on shell layer surfaces ──────────────────────────────────────────
 -- Opt each Omarchy Quickshell surface into the global blur above. Without this
--- the engine never samples through the bar / menu / notifications / OSD / etc.
+-- the engine never samples through the bar / OSD / polkit / etc.
 -- These rules are additive to Omarchy's own no_anim layer rules in
 -- default/hypr/apps/omarchy-shell.lua -- they don't replace them.
 --
 -- READ THIS FIRST: as the themes ship today, this whole rule is INERT.
 --
--- Every surface it names is opaque. shell.bar.toml, shell.menu.toml and
--- shell.notifications.toml all set background-alpha = 1.0, and an opaque pixel
--- has nothing to blur through; the two scrims are at 0.25, under the
+-- Every surface it names is opaque. shell.bar.toml sets background-alpha = 1.0
+-- (as do shell.menu.toml and shell.notifications.toml, whose surfaces have left
+-- this rule; see below), and an opaque pixel has nothing to blur through; the two scrims are at 0.25, under the
 -- ignore_alpha below, so they render sharp by design. (shell.launcher.toml sets
 -- 1.0 too, but it is not why anything here is inert: nothing reads launcher.* on
 -- 4.0.4 -- the launcher IS omarchy-menu, which has since left this rule; see
@@ -458,10 +458,22 @@ hl.config({
 -- If the menu goes translucent again and these should frost with it, add them
 -- back here knowing that is the price.
 --
+-- Also not matched since 2026-12-07: omarchy-notifications. Its cards are
+-- opaque too, and Omarchy keeps the layer mapped while idle (Service.qml:
+-- remapping re-evaluates focus), an invisible 873x2160 strip down the right
+-- edge, unmapped only under a fullscreen window. Hyprland re-ran its blur on
+-- every frame whose damage reached that strip, and every frame of the switcher
+-- damages the whole screen. Measured at 165Hz with a 12px probe timing
+-- compositor frames, the switcher open and stepped every 250ms: a stand-in
+-- strip under this rule took late frames from 7-12% to 28-29%, and the same
+-- strip unblurred cost nothing; the probe inside the real strip cost Hyprland
+-- 6-7 points more GPU than outside it. A translucent notifications theme would
+-- need it back here, at that price.
+--
 -- Not matched: omarchy-background (the wallpaper itself) and the transient
 -- omarchy-bar-drag-ghost / -move-ghost surfaces.
 hl.layer_rule({
-  match = { namespace = "^omarchy-(bar|notifications|osd|polkit|clipboard|emojis|reminders|image-selector|network-qr|keyboard-panel|lock-preview)$" },
+  match = { namespace = "^omarchy-(bar|osd|polkit|clipboard|emojis|reminders|image-selector|network-qr|keyboard-panel|lock-preview)$" },
   blur = true,
   blur_popups = true,
   ignore_alpha = 0.6,

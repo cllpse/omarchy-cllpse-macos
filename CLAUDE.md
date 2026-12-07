@@ -56,7 +56,10 @@ highlight moving) pays for each blurred layer on screen. Omarchy 4.6's dock on
 that `dock-glassy` blurred: with the switcher open, 27% of frames missed their
 vblank at 165 Hz; with the dock off, 2%; with blur off, 0-1% (2026-12-07). Only
 `visibility = off` unmaps the layer, so `apply.sh omarchy` turns the dock off
-through `omarchy dock visibility off`, which drops the toggle too. A new
+through `omarchy dock visibility off`, which drops the toggle too. Omarchy's
+notifications canvas is the same shape (always mapped, 873x2160 down the right
+edge, opaque cards), so it left our layer blur rule that day: a stand-in strip
+under the rule took the open switcher from 7-12% to 28-29% late frames. A new
 always-mapped layer under a blur rule is the same cost again: check
 `hyprctl layers` after a bump. Probe: `hyprctl layers -j | jq -r
 '.[].levels[][].namespace' | grep -c omarchy-dock` prints 0. See
