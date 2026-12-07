@@ -276,6 +276,68 @@ sync_video_tags()
 -- This is only the global engine. On its own it does nothing to the Omarchy
 -- shell surfaces -- the per-namespace layer rules below opt each one in, and
 -- while those surfaces are opaque that rule is inert. See it for the detail.
+--
+-- A global, not a local, because this file does not have the last word.
+-- Omarchy 4.6's glassy toggles (dock-glassy, which the update switched on on
+-- 2026-12-07, bar-glassy, window-glassy) call default/hypr/glass.lua, which
+-- sets its own blur (size 4, passes 2, brightness 0.75, vibrancy 0.35), and
+-- the toggles load after hypr.looknfeel. From then until the fix the
+-- unfocused window's blur was Omarchy's. hyprland-env.lua's block, at the end
+-- of hyprland.lua after the toggles, applies this same table again. Keys
+-- glass.lua sets and this does not (popups, xray, new_optimizations) stay as
+-- the toggle leaves them. Probe: `hyprctl getoption decoration:blur:passes`
+-- reads 5.
+cllpse_macos_blur = {
+  enabled = true,
+  size = 3,
+  passes = 5,
+  -- Saturation of the blurred backdrop. BUILD.md section 5 started at 0.20
+  -- ("macOS boosts saturation behind glass"); 0.30 pulled more colour
+  -- through, and 0.50 (2026-10-11, picked live) more again. Pure shader
+  -- parameters, no render cost.
+  --
+  -- Vibrancy is an ADDITIVE ceiling on HSL saturation, not a multiplier. From
+  -- Hyprland's own blur shader (read out of the binary -- it is on disk
+  -- nowhere):
+  --
+  --   saturation = clamp(hsl[1] + (boostBase * vibrancy) / passes, 0, 1)
+  --
+  -- applied once per downsample pass and divided by the pass count, so the
+  -- boost is independent of `passes` above -- passes change the spread,
+  -- never the colour. boostBase is a smoothstep over the pixel's existing
+  -- saturation and its perceived brightness (0.299/0.587/0.114 through a
+  -- sigmoid), so the effect is selective: the shader guards `hsl[1] > 0.0`,
+  -- which means a NEUTRAL pixel gets exactly nothing, and an already
+  -- saturated one has no headroom left. Worked through at 0.30 / 4 passes:
+  -- #3B82F6 goes 0.901 -> 1.000, #E11D48 0.778 -> 0.971, a desaturated
+  -- #6E8BA8 only 0.253 -> 0.258, and #ECECEC / #BDBDBD / any grey +0.000.
+  --
+  -- Which is the thing to remember here: both of our palettes are
+  -- near-neutral, so vibrancy does almost nothing to the window backgrounds
+  -- themselves. It only bites where something genuinely colourful sits
+  -- behind an unfocused window -- a photo, a video, a syntax-highlighted
+  -- editor. Don't reach for it to make the CHROME more colourful; it cannot.
+  vibrancy = 0.50,
+  -- How far vibrancy reaches into dark areas. Hyprland defaults this to 0,
+  -- which means dark backdrops get almost no boost -- so the dark theme's
+  -- glass read flat next to the light theme's. Matched to vibrancy so both
+  -- themes saturate alike. Visible in the same shader math: at 0.0 every
+  -- colour at lightness 0.35 gets +0.000 no matter how saturated, while at
+  -- 0.30 the same row starts boosting. It enters as (1 - vibrancy_darkness)
+  -- scaling both the sigmoid's knee and the smoothstep's centre, so raising
+  -- it shifts WHICH colours qualify rather than how much they get.
+  vibrancy_darkness = 0.50,
+  -- Frosted grain, a touch above Hyprland's 0.0117 default. Worth knowing
+  -- how little this shows: measured at the alphas in force at the time --
+  -- menu 0.92, windows 0.875 -- only 8-12% of the noisy backdrop was
+  -- visible, so even 0.2 was near-indistinguishable from this in a
+  -- side-by-side, and the bar at 0.72 was the only surface transparent
+  -- enough for grain to really read. With the shell surfaces now opaque,
+  -- the unfocused window at 0.875 is the only place any of this lands.
+  noise = 0.02,
+  brightness = 1.0,
+  contrast = 1.0,
+}
 
 -- ── Unfocused window dim: OFF, deliberately ────────────────────────────────
 -- dim_inactive darkens unfocused windows as a focus cue. It was tried at 0.10
@@ -290,57 +352,7 @@ hl.config({
     rounding = 18,
     rounding_power = 2.05,
     border_part_of_window = false,
-    blur = {
-      enabled = true,
-      size = 3,
-      passes = 5,
-      -- Saturation of the blurred backdrop. BUILD.md section 5 started at 0.20
-      -- ("macOS boosts saturation behind glass"); 0.30 pulled more colour
-      -- through, and 0.50 (2026-10-11, picked live) more again. Pure shader
-      -- parameters, no render cost.
-      --
-      -- Vibrancy is an ADDITIVE ceiling on HSL saturation, not a multiplier. From
-      -- Hyprland's own blur shader (read out of the binary -- it is on disk
-      -- nowhere):
-      --
-      --   saturation = clamp(hsl[1] + (boostBase * vibrancy) / passes, 0, 1)
-      --
-      -- applied once per downsample pass and divided by the pass count, so the
-      -- boost is independent of `passes` above -- passes change the spread,
-      -- never the colour. boostBase is a smoothstep over the pixel's existing
-      -- saturation and its perceived brightness (0.299/0.587/0.114 through a
-      -- sigmoid), so the effect is selective: the shader guards `hsl[1] > 0.0`,
-      -- which means a NEUTRAL pixel gets exactly nothing, and an already
-      -- saturated one has no headroom left. Worked through at 0.30 / 4 passes:
-      -- #3B82F6 goes 0.901 -> 1.000, #E11D48 0.778 -> 0.971, a desaturated
-      -- #6E8BA8 only 0.253 -> 0.258, and #ECECEC / #BDBDBD / any grey +0.000.
-      --
-      -- Which is the thing to remember here: both of our palettes are
-      -- near-neutral, so vibrancy does almost nothing to the window backgrounds
-      -- themselves. It only bites where something genuinely colourful sits
-      -- behind an unfocused window -- a photo, a video, a syntax-highlighted
-      -- editor. Don't reach for it to make the CHROME more colourful; it cannot.
-      vibrancy = 0.50,
-      -- How far vibrancy reaches into dark areas. Hyprland defaults this to 0,
-      -- which means dark backdrops get almost no boost -- so the dark theme's
-      -- glass read flat next to the light theme's. Matched to vibrancy so both
-      -- themes saturate alike. Visible in the same shader math: at 0.0 every
-      -- colour at lightness 0.35 gets +0.000 no matter how saturated, while at
-      -- 0.30 the same row starts boosting. It enters as (1 - vibrancy_darkness)
-      -- scaling both the sigmoid's knee and the smoothstep's centre, so raising
-      -- it shifts WHICH colours qualify rather than how much they get.
-      vibrancy_darkness = 0.50,
-      -- Frosted grain, a touch above Hyprland's 0.0117 default. Worth knowing
-      -- how little this shows: measured at the alphas in force at the time --
-      -- menu 0.92, windows 0.875 -- only 8-12% of the noisy backdrop was
-      -- visible, so even 0.2 was near-indistinguishable from this in a
-      -- side-by-side, and the bar at 0.72 was the only surface transparent
-      -- enough for grain to really read. With the shell surfaces now opaque,
-      -- the unfocused window at 0.875 is the only place any of this lands.
-      noise = 0.02,
-      brightness = 1.0,
-      contrast = 1.0,
-    },
+    blur = cllpse_macos_blur,
   },
   general = { border_size = 3, gaps_in = 12, gaps_out = 24 },
   -- ── Group bar: OFF ───────────────────────────────────────────────────────

@@ -33,8 +33,17 @@ outside the folder break. Keep real files in `backgrounds/`.
 
 `default.hypr.omarchy` → `default/hypr/looknfeel.lua` → `input.lua` →
 `windows.lua` → **theme's `hyprland.lua`** → user files
-(`hypr/monitors|input|bindings|looknfeel|autostart`). Our overrides live in
-the user files, so they land last and win.
+(`hypr/monitors|input|bindings|looknfeel|autostart`) →
+`default.hypr.toggles` (`~/.local/state/omarchy/toggles/hypr/*.lua`). Our
+overrides live in the user files and beat everything before them, but not
+the toggles: Omarchy 4.6's glassy ones (`dock-glassy`, switched on by the
+2026-12-07 update; `bar-glassy`, `window-glassy`) run `default/hypr/glass.lua`,
+which sets a blur of its own, 4/2 at brightness 0.75. From that update until
+the fix, the unfocused window blurred through Omarchy's settings. What must beat a toggle goes in
+`hyprland-env.lua`, whose block ends `hyprland.lua` after the toggles: the
+keyboard layout, and the blur again (the global `cllpse_macos_blur`, defined
+in `looknfeel-decoration.lua`). A toggle applies through a full reload, so
+that order holds. Probe: `hyprctl getoption decoration:blur:passes` reads 5.
 
 ### Window opacity works through a tag
 

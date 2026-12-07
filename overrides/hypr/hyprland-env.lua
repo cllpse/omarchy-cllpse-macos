@@ -1,7 +1,7 @@
 -- Session-level Hyprland settings for cllpse-macos.
 -- Appended to ~/.config/hypr/hyprland.lua by overrides/apply.sh, which puts this
 -- block at the END of the file -- after `require("default.hypr.toggles")`. That
--- position matters for the keyboard layout below.
+-- position matters for the keyboard layout and the window blur below.
 -- hl.env reaches Hyprland's own children from the next reload (checked
 -- 2026-10-23: a child exec'd after `hyprctl reload` saw a new variable), which
 -- covers the Omarchy shell. The systemd user environment, which apps launched
@@ -70,3 +70,14 @@ hl.config({
     kb_layout = "us-danish-letters",
   },
 })
+
+-- The window blur, again, after the toggles. Omarchy 4.6's glassy toggles
+-- (dock-glassy among them, on since the 2026-12-07 update) run
+-- default/hypr/glass.lua, which sets a blur of its own, and they load after
+-- hypr.looknfeel, so without this the unfocused window blurred through
+-- Omarchy's 4/2 at brightness 0.75 instead of ours. The values live in one
+-- place, looknfeel-decoration.lua, as the global cllpse_macos_blur; the guard
+-- keeps a reload without that block from failing here.
+if cllpse_macos_blur then
+  hl.config({ decoration = { blur = cllpse_macos_blur } })
+end

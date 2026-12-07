@@ -593,7 +593,11 @@ belongs in the overrides here, with the line deleted there. The keyboard layout
 in `hyprland-env.lua` is the same story from the other side: it sits after
 `require("default.hypr.toggles")`, so it applies on a machine with no layout
 plugin, and a plugin that owns the layout (`nomarkoo.keyboard-layout`) would take
-it back. These blocks exist for self-sufficiency, not to fight a plugin.
+it back. These blocks exist for self-sufficiency, not to fight a plugin. The
+window blur is there too, for a different reason: Omarchy 4.6's glassy
+toggles (the dock's is on by default) load after every user file and run
+`default/hypr/glass.lua`, which sets a blur of its own. So the block applies
+`looknfeel-decoration.lua`'s `cllpse_macos_blur` table once more.
 
 ### Everything else installed here
 
