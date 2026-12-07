@@ -413,6 +413,18 @@ terminal keeps the old rows and columns: GTK does not resize an unmapped
 surface. Resize behaviour is read from Ghostty's source, or measured in a
 visible window with the user's go-ahead.
 
+### Two shell restarts at once leave two shells
+
+`omarchy-restart-shell` kills every Omarchy shell, then has Hyprland launch
+one. Two run together both launch, and Quickshell's `-n` duplicate guard
+cannot see a twin starting in the same instant. Both shells then load every
+plugin: two switchers answer SUPER+TAB, two supermenus, two bars, docks and
+corner sets. `app-icons.sh` restarts the shell itself (detached) when an icon
+changed, so never chain a restart after it: that is how it happened on
+2026-12-07, twice. One restart run alone clears it. Probe:
+`hyprctl globalshortcuts | grep -c cllpse-switcher:next` prints 1, and
+`pgrep -xc quickshell` counts one per shell (plus a cover while one starts).
+
 ### `pgrep -f` matches whole command lines
 
 It matches the *caller*. Resolve `/proc/<pid>/exe` instead.

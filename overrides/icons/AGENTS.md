@@ -380,10 +380,20 @@ drew flat. `omarchy-cllpse-plugin-switcher/AGENTS.md` has the same note.
 ## 5. Verify
 
 ```bash
-overrides/hooks/theme-set.d/app-icons.sh        # syncs BOTH directories
+overrides/hooks/theme-set.d/app-icons.sh        # syncs BOTH directories, restarts the shell
 rsvg-convert -w 96 -h 96 ~/.icons/cllpse-flat/apps/<name>.svg -o /tmp/check.png
-omarchy-restart-shell                           # the shell caches its icon index at launch
 ```
+
+**Do not follow it with `omarchy-restart-shell`.** The shell caches its icon
+index at launch, so a changed icon needs a restart, and `app-icons.sh` starts
+one itself, detached, whenever its output changed. A second restart run
+straight after races it: each kills the old shell and launches a new one, and
+Quickshell's `-n` cannot stop two starting in the same instant. That is what
+left two shells running on 2026-12-07 (every plugin, bar and corner doubled,
+the switcher answering SUPER+TAB twice). Restart by hand only when the hook
+changed nothing, e.g. for a switcher-only copy in the submodule's `icons/`,
+and then only after the hook has exited. Probe:
+`hyprctl globalshortcuts | grep -c cllpse-switcher:next` prints 1.
 
 Then look at it in the strip, next to its neighbours. A file that fails to parse
 is **silently skipped**, so an icon that simply does not appear is a malformed
