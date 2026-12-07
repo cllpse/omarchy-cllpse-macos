@@ -372,8 +372,10 @@ Figma masks' shapes are white (QtSvg 6.12 ignores `mask-type:alpha` and reads
 a mask as luminance, which dimmed the whole mark), and its blurred group holds
 a `fill-opacity="0"` rect spanning the filter region (QtSvg cuts a blur at its
 source's bounding box, a hard edge on the left). That rect is not an export
-artefact. The teal's `feTurbulence` noise has no Qt support and draws flat.
-`omarchy-cllpse-plugin-switcher/AGENTS.md` has the same note.
+artefact. A new export needs both again; the blur filter's id moves between
+exports. The teal's texture is vector paths since 2026-12-07 and Qt draws it;
+before that it was an `feTurbulence` filter, which Qt does not support and
+drew flat. `omarchy-cllpse-plugin-switcher/AGENTS.md` has the same note.
 
 ## 5. Verify
 
