@@ -1,0 +1,6 @@
+  // brwsr under Setup > Defaults > Browser, after Ladybird. Omarchy's own rows
+  // run `omarchy default browser <name>`, which takes only the names it lists,
+  // so this one sets brwsr the way that command sets those: mimeapps.list
+  // through xdg-settings, then the same notification. Shown while brwsr is
+  // installed, checked while it is the default. See overrides/brwsr/README.md.
+  "setup.default.browser.brwsr": {"icon":"󰖟","label":"brwsr","when":"[[ -x ~/.local/bin/brwsr ]]","checked":"[[ \"$(omarchy-default-browser)\" == \"brwsr.desktop\" ]]","action":"env -u BROWSER XDG_CURRENT_DESKTOP= xdg-settings set default-web-browser brwsr.desktop && omarchy-notification-send -g 󰖟 \"$(omarchy-i18n default.browserSet brwsr)\""},

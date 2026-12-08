@@ -102,14 +102,17 @@ fenced_body() { # $1 open-marker  $2 close-marker  $3 target
 # it's already there, append it if it isn't. Replacing (rather than the older
 # append-once) is what makes a re-run pick up edits to the snippet — otherwise an
 # already-applied machine silently keeps the version it first installed.
-# Comment leader matches the target: "--" for *.lua, "#" otherwise — a "#" line
-# is a syntax error in Lua.
+# Comment leader matches the target: "--" for *.lua, "//" for *.jsonc, "#"
+# otherwise — a "#" line is a syntax error in Lua and in JSONC. An appended
+# block lands after a JSONC file's closing brace, so a caller fencing one puts
+# the empty fence inside the object first (brwsr/brwsr.sh).
 # $3 (optional) distinguishes a second fenced block in a file that already
 # carries one under the plain $MARK — e.g. bindings.lua fences in both
 # window-switcher-bindings.lua (no $3) and keybind-unbinds.lua ($3=keybinds).
 sync_fenced() { # $1 target  $2 snippet-file  $3 marker-suffix
   local mark="$MARK"; [[ -n ${3:-} ]] && mark="$MARK: $3"
-  local c='#'; [[ $1 == *.lua ]] && c='--'
+  local c='#'
+  case $1 in *.lua) c='--' ;; *.jsonc) c='//' ;; esac
   local open="$c >>> $mark >>>" close="$c <<< $mark <<<"
   # A new file needs its directory: ghostty.sh, for one, syncs into
   # ~/.config/ghostty/config before its own mkdir, which failed on a fresh

@@ -64,6 +64,8 @@
 #   7h.  Omarchy shell.json: switcher, bar, disabled plugins, dock off omarchy/
 #   7i.  Tailscale SSH -- no sshd, no open port                      tailscale/
 #   7j.  Flea: folders, Show in folder, file dialogs, SUPER+ALT+SPACE  flea/
+#   7j2. brwsr: installed or updated from its release, the default
+#        browser, its row in the Omarchy menu (network), opt-in       brwsr/
 #   7k.  Midi Fighter Twister: custom firmware, top-left push cycles
 #        its LED colour (sudo to flash), opt-in                        twister/
 #   8.   apply the theme                                               [inline]
@@ -520,6 +522,7 @@ STEPS=(
   "omarchy||Omarchy shell.json, dock off|run:omarchy|symlinks"
   "tailscale||Tailscale SSH — no sshd, no open port|run:tailscale|"
   "flea||Flea: default file manager + file dialogs, SUPER+ALT+SPACE|run:flea|hypr"
+  "brwsr|optin|brwsr: install or update, make it the default browser, its Omarchy menu row (network)|run:brwsr|"
   "twister|optin|Midi Fighter Twister: top-left push cycles its LED colour (custom firmware)|run:twister|"
   "theme||Apply the theme|fn:step_theme|symlinks,state"
   "keyd|sudo|keyd: Figma modifier remap (sudo)|run:keyd|hypr"
@@ -537,10 +540,11 @@ STEPS=(
 # terminal and no arguments you get the picker, whose first entry is Everything.
 
 _ids()   { printf '%s\n' "${STEPS[@]}" | cut -d'|' -f1; }
-# What a bare --all runs: everything except the opt-in steps. figma reaches
-# the NETWORK and installs an application, which apply.sh otherwise never
+# What a bare --all runs: everything except the opt-in steps. figma and brwsr
+# reach the NETWORK and install an application, which apply.sh otherwise never
 # does -- and figma.sh finishes by calling `apply.sh --all` itself, so having
-# it in --all would recurse. ryzen writes the CPU's power limits: a thermal
+# it in --all would recurse. brwsr also takes the default browser, which a
+# full run should not move behind anyone's back. ryzen writes the CPU's power limits: a thermal
 # decision for one machine, made by asking for it rather than swept up in a
 # full run (figma.sh's included). dsc is the same kind of decision for one
 # display: a compression rate past what its adapter states it can decode.
@@ -637,9 +641,9 @@ choose_steps() {
   esac
 
   # Stage two: tick as many as you like. The list is everything --all would run,
-  # plus ryzen and dsc. bar and figma are not in it, both having had their own
-  # entry above; ryzen and dsc are opt-in too but have no entry of their own, so
-  # this is where they are opted into. That is why the filter names bar and
+  # plus twister, brwsr, ryzen and dsc. bar and figma are not in it, both having
+  # had their own entry above; the other four are opt-in too but have no entry
+  # of their own, so this is where they are opted into. That is why the filter names bar and
   # figma rather than skipping every `optin` step -- a new top-level entry has
   # to be added to it.
   local menu=() s id note label

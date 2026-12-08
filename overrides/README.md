@@ -92,10 +92,13 @@ checklist, having had its own entry above.
 limits, a thermal decision for one machine that should be made by asking for it
 rather than swept up in a full run (`figma.sh`'s `--all` included). `dsc` is
 `optin` for the same reason, on the display side: it pushes one TV's DSC
-compression past what its adapter states it can decode. Neither has a
-top-level entry, so both stay in the checklist; the checklist skips `bar` and
-`figma` by id rather than skipping every `optin` step. Run them with
-`apply.sh ryzen` / `apply.sh dsc` or by ticking them.
+compression past what its adapter states it can decode. `brwsr` is `optin` for
+`figma`'s reason and one more: it downloads and installs an application, and it
+makes brwsr the default browser, which a full run should not take back from a
+browser picked since. None of the three has a top-level entry, so all three
+stay in the checklist (with `twister`); the checklist skips `bar` and `figma`
+by id rather than skipping every `optin` step. Run them with `apply.sh ryzen` /
+`apply.sh dsc` / `apply.sh brwsr` or by ticking them.
 
 Ticking anything in that checklist also runs `state`, which records what the
 machine had before — only useful if it happens on the first run that changes
@@ -130,9 +133,10 @@ reorder them would be a silent way to break a run.
 Skipping the six sudo steps means the run needs no password at all, which is
 the quickest way to reapply the user-level half of the config.
 
-`figma/figma.sh` is the odd one out: it is the only script here that reaches
-the network, and the only one that installs an **application** — `apply.sh`
-installs nothing. Figma has no self-updater, so installing and updating are one
+`figma/figma.sh` and `brwsr/brwsr.sh` are the odd ones out: the only scripts
+here that download and install an **application** — `apply.sh` otherwise
+installs nothing. brwsr's release carries its own installer, which the step
+runs; see [`brwsr/README.md`](brwsr/README.md). Figma has no self-updater, so installing and updating are one
 command. `--check` reports installed vs. latest and changes nothing; the rest of
 its flags are in the root [`README.md`](../README.md#figma-desktop--installing-and-updating-it).
 
@@ -158,7 +162,8 @@ user-level.
 ## Before running `apply.sh`
 
 **`apply.sh` installs nothing** — no packages, no gh extensions, no mise tools.
-Install these first for a complete result.
+Install these first for a complete result. The two applications it does
+install are behind opt-in steps: Figma Desktop (`figma`) and brwsr (`brwsr`).
 
 | Channel | Install | Needed for |
 |---|---|---|
@@ -321,6 +326,7 @@ script works the same whether you run it by hand or `apply.sh` calls it.
 | 7h | Five targeted `jq` writes into `shell.json`: the switcher and supermenu plugins, a transparent bar, the recorded bar layout, disabled first-party plugins. And Omarchy's dock off, through `omarchy dock visibility off`: auto-hidden it stays mapped as an invisible, blurred strip the width of the screen, which made the switcher drop frames. **Full detail: [`omarchy/README.md`](omarchy/README.md).** | `~/.config/omarchy/shell.json` (`dock.visibility` through Omarchy's command, which also drops `~/.local/state/omarchy/toggles/hypr/dock-glassy.lua`), `~/.config/omarchy/hooks/post-boot.d/cllpse-bar-layout.sh` (symlinked), `$STATE/previous-dock-visibility` |
 | 7i | Tailscale SSH: one `RunSSH` pref so other tailnet nodes can reach this machine's shell — **no** `sshd`, host keys, `authorized_keys` or open port, and `ufw` untouched. Needs no sudo (Omarchy's installer already granted the operator bit) and never prompts. Also warns when the tailnet's policy allows nobody. **Full detail: [`tailscale/README.md`](tailscale/README.md).** | `RunSSH` in tailscaled's prefs, and nothing on disk |
 | 7j | Flea as the desktop's file manager: the folder handler, the user-level `org.freedesktop.FileManager1` registration behind "Show in folder", and Flea's own `flea --picker` for Open/Save dialogs. That is everything `flea --default` does except its keys block, which takes SUPER+SHIFT+F from the Cmd+Shift+F forward. The step removes that block when it finds it and binds Flea to SUPER+ALT+SPACE instead (macOS's Cmd+Option+Space). Needs no sudo. **Full detail: [`flea/README.md`](flea/README.md).** | `~/.config/mimeapps.list`, `~/.local/share/dbus-1/services/org.freedesktop.FileManager1.service`, `~/.config/xdg-desktop-portal/portals.conf`, the `flea --picker` block and a `: flea` fenced block in `~/.config/hypr/bindings.lua` |
+| 7j2 | brwsr as the browser: installed, or updated to its latest GitHub release when that is newer and brwsr is not running (the `.sha256` checked, the release's own `install.sh` run); made the default with the call `omarchy default browser` makes for the browsers it lists, which it cannot do for brwsr; and a row of its own under the Omarchy menu's Setup ▸ Defaults ▸ Browser, in a fence just inside the menu extension's opening brace. Re-asserts the default on every run. **Opt-in**: `--all` skips it. Needs no sudo. **Full detail: [`brwsr/README.md`](brwsr/README.md).** | `~/.local/lib/brwsr/`, `~/.local/bin/brwsr`, `~/.local/share/applications/brwsr.desktop` and its icon (all through the release's installer), `~/.config/mimeapps.list`, a `: brwsr` fenced block in `~/.config/omarchy/extensions/omarchy-menu.jsonc`, `$STATE/previous-browser` |
 | 7k | The Midi Fighter Twister's top-left push cycles its own LED colour, on-device: a custom build of DJ TechTools' open-source firmware with two new switch actions (*colour cycle*, 9: next of twelve palette colours per press, kept in EEPROM; *colour toggle*, 10, by its first name: a press plays a two-second animation on the encoder, every third press a colour shift across all sixteen LEDs) and a per-encoder *colour from rotation* flag (a free EEPROM bit, SysEx tag 25). Bank 4 runs rotation plus toggle on all sixteen encoders, set over SysEx. The step itself only checks the firmware date and sets the actions and the flags; `twister.sh build` and `twister.sh flash` (sudo, DFU bootloader) put the build on, backing every setting up first and replaying it after, since the 2026 firmware factory-resets an older EEPROM layout once. **Opt-in**: `--all` skips it. **Full detail: [`twister/README.md`](twister/README.md).** | the Twister's flash and EEPROM; `~/.cache/cllpse-macos/twister/` (source + build); `$STATE/twister-config-<stamp>.txt` (backups) |
 | 8 | Apply the theme — refreshes whichever cllpse-macos theme is already active, else sets dark | `omarchy theme set …` |
 | 8b | keyd, for Figma alone: an identity config, the inert `[figma:C]` and `[figma_ctrl:C]` layers, the focus helper and the group grant, plus a `keyd.service` drop-in that restarts the daemon on a segfault (it has one, twice measured, and the packaged unit has no restart policy at all). The config is published — and the daemon disturbed — only when the file actually changed. Needs **sudo**. **Full detail: [`keyd/README.md`](keyd/README.md).** | `/etc/keyd/default.conf`, `/etc/systemd/system/keyd.service.d/restart.conf`, `~/.local/bin/cllpse-figma-keyd`, the `keyd` group |
@@ -391,7 +397,9 @@ plugin unmaps and recreates on every open, so a fade there would be a snapshot
 and frames nobody sees.
 
 Injected blocks are wrapped in `>>> cllpse-macos overrides >>>` fences (comment
-leader `--` in Lua, `#` in shell — Ghostty config takes `#`), optionally suffixed
+leader `--` in Lua, `//` in JSONC, `#` in shell — Ghostty config takes `#`;
+the one JSONC block, `: brwsr` in the Omarchy menu's extension file, sits just
+inside the object's opening brace, see [`brwsr/README.md`](brwsr/README.md) §3), optionally suffixed
 `: <name>` for a second/third/fourth block in the same file (`bindings.lua` carries
 six: the plain one plus `: keybinds` / `: macos-shortcuts` /
 `: window-management-mod` / `: supermenu` / `: flea`);
@@ -715,6 +723,8 @@ keyd/cllpse-figma-keyd        toggles that layer in the running daemon on Figma 
 figma/figma.sh                installs/updates the AppImage repack, and is the ONLY thing here that writes inside the app directory: on every run it reapplies the Electron argv cap (electron/electron#52020) that keeps figma:// login working under FIGMA_USE_WAYLAND=1, and removes the UI scale pin earlier runs added (1 / display.conf's monitor scale, 2026-10-12 to 16), so Figma follows the GTK text factor -- see the follow-ups section and figma/README.md
 flea/flea.sh                  Flea as the file manager for folders, Show in folder (a user D-Bus registration byte-identical to flea's own) and file dialogs (`flea --picker`), minus the keys block `flea --default` writes
 flea/flea-bindings.lua        SUPER+ALT+SPACE -> Flea, macOS's Cmd+Option+Space; synced after the keybinds block so the allowlist's unbind cannot reach it
+brwsr/brwsr.sh                installs/updates brwsr from its latest release (sum checked, its own install.sh; never over a running brwsr or a newer build), makes it the default browser as omarchy-default-browser would, and fences its menu row into the user's menu extension
+brwsr/omarchy-menu.jsonc      the Setup > Defaults > Browser row: sets brwsr through xdg-settings, checked while it is the default, shown while it is installed
 tailscale/tailscale.sh        turns Tailscale SSH on, once, recording what the machine had first; verifies the pref read back and the tailnet policy, and states plainly that it cannot test the connection (a node cannot Tailscale-SSH to itself)
 ryzen/ryzen-tdp.env           the power limits themselves: 50W sustained / 58W burst, with the measurements behind them (installed to /etc/default/ryzen-tdp with sudo)
 ryzen/ryzen-tdp.service       reapplies them at boot AND on resume -- ryzenadj's settings survive neither (installed to /etc/systemd/system with sudo)

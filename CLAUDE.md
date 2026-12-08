@@ -508,6 +508,7 @@ or `<`, and files with no paint at all (simple-icons bare `<path>`).
 | Supermenu ranking, invariants, traps | `omarchy-cllpse-plugin-supermenu/AGENTS.md` |
 | Task patterns for agents | `AGENTS.md` (this dir) |
 | Per-app override details | `overrides/<app>/README.md` |
+| brwsr: its install, the default browser, the menu row in a JSONC fence | `overrides/brwsr/README.md` |
 | How the SF fonts are built from Apple's DMGs | `overrides/fonts/README.md` |
 | The TV's DSC bit rate: why 12 bpp, how 20 is forced | `overrides/dsc/README.md` |
 | The Twister's firmware: the patch, the build, the flash, the unit as measured | `overrides/twister/README.md` |

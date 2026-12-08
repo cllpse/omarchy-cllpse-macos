@@ -7,7 +7,8 @@
 # removing the Chromium managed-policy file, and removing the Chromium theme
 # extension's policy, files and sudoers rule. Everything else is user-level.
 # Neither keyd nor ryzenadj is ever uninstalled -- this script did not install
-# them.
+# them. Nor are Figma Desktop and brwsr, which two opt-in steps did install;
+# brwsr/README.md (4) says how to remove brwsr.
 # Only ever restores what this machine had before apply.sh first ran; it never
 # picks a font, theme, text size or scale of its own.
 
@@ -22,8 +23,8 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=overrides/lib.sh
 source "$HERE/lib.sh"
 
-# Delete every fenced overrides block from a file, if present. Matches both
-# comment leaders ("#" for shell, "--" for Lua) and an optional ": <suffix>"
+# Delete every fenced overrides block from a file, if present. Matches all three
+# comment leaders ("#" for shell, "--" for Lua, "//" for JSONC) and an optional ": <suffix>"
 # marker (apply.sh's sync_fenced $3) -- bindings.lua carries six separate
 # blocks (the plain one plus ": keybinds" / ": macos-shortcuts" /
 # ": window-management-mod" / ": supermenu" / ": flea"), and one pass removes
@@ -39,12 +40,12 @@ strip_fenced() { # $1 target
   grep -q 'cllpse-macos overrides' "$1" || return 0
   local tmp; tmp=$(mktemp)
   if ! awk '
-    function name(line) { sub(/^(#|--) (>>>|<<<) /, "", line); sub(/ (>>>|<<<)$/, "", line); return line }
-    /^(#|--) >>> cllpse-macos overrides.* >>>$/ {
+    function name(line) { sub(/^(#|--|\/\/) (>>>|<<<) /, "", line); sub(/ (>>>|<<<)$/, "", line); return line }
+    /^(#|--|\/\/) >>> cllpse-macos overrides.* >>>$/ {
       if (open != "") { bad = "line " NR " opens a block inside the one opened at line " at; exit }
       open = name($0); at = NR; next
     }
-    /^(#|--) <<< cllpse-macos overrides.* <<<$/ {
+    /^(#|--|\/\/) <<< cllpse-macos overrides.* <<<$/ {
       if (open == "") { bad = "line " NR " closes a block that never opened"; exit }
       if (name($0) != open) { bad = "line " NR " closes \"" name($0) "\", but line " at " opened \"" open "\""; exit }
       open = ""; next
@@ -623,6 +624,23 @@ if [[ -s $STATE/previous-flea-handler ]]; then
     say "restored $flea_dbus"
   fi
   rm -f "$STATE/previous-flea-handler" "$STATE/previous-flea-keys"
+fi
+
+# brwsr (apply.sh step 7j2, opt-in). Its row comes out of Omarchy's menu, and
+# the default browser goes back to the one the step found, while brwsr is
+# still the default: one picked since then is left alone. brwsr itself stays
+# installed, as Figma does; brwsr/README.md (4) has the uninstall.
+strip_fenced ~/.config/omarchy/extensions/omarchy-menu.jsonc
+if [[ -s $STATE/previous-browser ]]; then
+  prev_browser="$(<"$STATE/previous-browser")"
+  if [[ "$(omarchy-cmd-default-browser 2>/dev/null)" == brwsr.desktop ]]; then
+    if env -u BROWSER XDG_CURRENT_DESKTOP= xdg-settings set default-web-browser "$prev_browser"; then
+      say "default browser -> $prev_browser (restored)"
+    else
+      say "could not set the default browser back to $prev_browser — pick one in Setup > Defaults > Browser"
+    fi
+  fi
+  rm -f "$STATE/previous-browser"
 fi
 
 # Midi Fighter Twister (apply.sh step 7k, opt-in). Every setting goes back as

@@ -544,6 +544,15 @@ same name (`omarchy-cllpse-theme-dark` / `-light`).
   Flea's Settings ▸ About, puts the block back and takes the chord until the
   next `apply.sh flea`. Full detail in
   [`overrides/flea/README.md`](overrides/flea/README.md).
+- **brwsr is the browser, set from a step `--all` skips.** `apply.sh brwsr`
+  installs [brwsr](https://github.com/cllpse/brwsr) from its latest release,
+  or updates it when it is not running, makes it the default browser, and
+  adds its row under the Omarchy menu's Setup ▸ Defaults ▸ Browser, after
+  Ladybird. Omarchy's own `omarchy default browser` takes only the browsers
+  it lists, so the step and the row set it with the same `xdg-settings` call
+  that command makes for those. Every run makes brwsr the default again,
+  which is why it is opt-in. Full detail in
+  [`overrides/brwsr/README.md`](overrides/brwsr/README.md).
 - **The Midi Fighter Twister's top-left push cycles its LED colour, in the
   firmware.** Step 7k (opt-in) builds DJ TechTools' open-source firmware with
   two switch actions and a per-encoder flag and flashes it over the DFU
