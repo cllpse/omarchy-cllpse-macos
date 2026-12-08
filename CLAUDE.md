@@ -43,8 +43,12 @@ the toggles: Omarchy 4.6's glassy ones (`dock-glassy`, switched on by the
 the fix, the unfocused window blurred through Omarchy's settings. What must beat a toggle goes in
 `hyprland-env.lua`, whose block ends `hyprland.lua` after the toggles: the
 keyboard layout, and the blur again (the global `cllpse_macos_blur`, defined
-in `looknfeel-decoration.lua`). A toggle applies through a full reload, so
-that order holds. Probe: `hyprctl getoption decoration:blur:passes` reads 5.
+in `looknfeel-decoration.lua`), and the floating-window titlebars Omarchy
+4.6 switches on from `workspace-modes.lua` inside `default.hypr.toggles`
+(`plugin.hyprbars.enabled = false`, guarded on the plugin being loaded; since
+2026-12-08). A toggle applies through a full reload, so
+that order holds. Probe: `hyprctl getoption decoration:blur:passes` reads 5;
+`hyprctl getoption plugin:hyprbars:enabled` reads false.
 
 ### A blurred layer costs blur on every frame that touches it, seen or not
 

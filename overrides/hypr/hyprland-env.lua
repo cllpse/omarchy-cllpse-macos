@@ -1,7 +1,8 @@
 -- Session-level Hyprland settings for cllpse-macos.
 -- Appended to ~/.config/hypr/hyprland.lua by overrides/apply.sh, which puts this
 -- block at the END of the file -- after `require("default.hypr.toggles")`. That
--- position matters for the keyboard layout and the window blur below.
+-- position matters for the keyboard layout, the window blur and the
+-- floating-window titlebars below.
 -- hl.env reaches Hyprland's own children from the next reload (checked
 -- 2026-10-23: a child exec'd after `hyprctl reload` saw a new variable), which
 -- covers the Omarchy shell. The systemd user environment, which apps launched
@@ -81,4 +82,17 @@ hl.config({
 -- keeps a reload without that block from failing here.
 if cllpse_macos_blur then
   hl.config({ decoration = { blur = cllpse_macos_blur } })
+end
+
+-- No titlebars on floating windows. Omarchy 4.6 (the 2026-12-08 update) loads
+-- its hyprbars fork, omarchy-hyprland-titlebars, from
+-- default/hypr/workspace-modes.lua and enables it for every floating window,
+-- dialogs and Super+T floats included: a 30 px bar with close, tile, maximize
+-- and minimize. That runs inside default.hypr.toggles, after the user files,
+-- so it is switched off here, after it. Disabled, the plugin reserves no
+-- height, draws nothing and takes no input (barDeco.cpp, getPositioningInfo).
+-- The plugin is loaded on every config load and reloads the config once it is
+-- in; until then it has no table, hence the guard.
+if hl.plugin and hl.plugin.hyprbars then
+  hl.config({ plugin = { hyprbars = { enabled = false } } })
 end
