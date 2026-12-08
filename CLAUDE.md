@@ -59,8 +59,12 @@ vblank at 165 Hz; with the dock off, 2%; with blur off, 0-1% (2026-12-07). Only
 through `omarchy dock visibility off`, which drops the toggle too. Omarchy's
 notifications canvas is the same shape (always mapped, 873x2160 down the right
 edge, opaque cards), so it left our layer blur rule that day: a stand-in strip
-under the rule took the open switcher from 7-12% to 28-29% late frames. A new
-always-mapped layer under a blur rule is the same cost again: check
+under the rule took the open switcher from 7-12% to 28-29% late frames. On
+2026-12-08 the rest of that rule was commented out: every surface in it is
+opaque, and all but the bar are full-screen layers, so the volume OSD stepping
+ran at 82 fps with every frame late in it against 165 out of it. A layer under a
+blur rule takes the cached blur only with `xray = true`. A new always-mapped
+or full-screen layer under a blur rule is the same cost again: check
 `hyprctl layers` after a bump. What is left (2.4% late) the switcher keeps: a
 card-sized surface would bound its repaints, and was weighed and left for
 those two points (`reference/window-switcher-notes.md`, *Look*). Probe: `hyprctl layers -j | jq -r

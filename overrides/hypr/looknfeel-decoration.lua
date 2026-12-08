@@ -265,17 +265,28 @@ sync_video_tags()
 --
 -- Note this is only visible through whatever a surface leaves translucent, and
 -- the shell surfaces no longer leave any: every shell.*.toml here now ships
--- background-alpha = 1.0, so the ONLY thing these knobs still reach is the
+-- background-alpha = 1.0, so the ONLY things these knobs still reach are the
 -- unfocused window at 0.875 (the focused window is opaque, so nothing
--- blurs through it). The figures this was tuned against were the earlier
--- alphas -- menu/notifications 0.92, where just 8% of the backdrop showed, and
+-- blurs through it) and an app's translucent popups. The figures this was
+-- tuned against were the earlier alphas -- menu/notifications 0.92, where
+-- just 8% of the backdrop showed, and
 -- the bar at 0.72, where it actually read -- so treat the walk below as a
 -- record of how the knobs behave, not as a description of what is on screen.
 -- Lowering background-alpha is still the stronger lever than widening blur.
 --
--- This is only the global engine. On its own it does nothing to the Omarchy
--- shell surfaces -- the per-namespace layer rules below opt each one in, and
--- while those surfaces are opaque that rule is inert. See it for the detail.
+-- This is only the global engine, and where it reaches differs in cost
+-- (Hyprland 0.57.2's renderer, read 2026-12-08):
+--  - a tiled window that is translucent (the unfocused 0.875), or leaves part
+--    of itself undeclared opaque, draws from new_optimizations' cached blur of
+--    the wallpaper and the background/bottom layers. The cache is redone only
+--    when one of those changes; the wallpaper is a still, so that is next to
+--    never. A video wallpaper would redo it every frame.
+--  - a floating window, or one on the special workspace, is blurred afresh on
+--    every frame that touches it (xray is off), when translucent.
+--  - an app's popups (popups below) are always blurred afresh.
+--  - a layer surface only through a layer rule, afresh on every frame. Ours
+--    is commented out below (2026-12-08): see it for why.
+-- A surface that declares itself wholly opaque at alpha 1 skips blur entirely.
 --
 -- A global, not a local, because this file does not have the last word.
 -- Omarchy 4.6's glassy toggles (dock-glassy, which the update switched on on
@@ -342,8 +353,9 @@ cllpse_macos_blur = {
   -- is translucent. Hyprland's default is off, and it was off here until
   -- Omarchy 4.6's glass.lua turned it on (2026-12-07). Kept on request the same
   -- day (off for an hour in between), and set here so it holds without a
-  -- glassy toggle. Not the shell's menus: those are layer surfaces, and
-  -- blur_popups in the layer rule below covers them.
+  -- glassy toggle. Blurred afresh while open, which is brief and small. Not
+  -- the shell's menus: those are popups of layer surfaces, which only a layer
+  -- rule's blur_popups reaches, and the rule below is off.
   popups = true,
 }
 
@@ -389,95 +401,77 @@ hl.config({
   group = { groupbar = { enabled = false } },
 })
 
--- ── Blur on shell layer surfaces ──────────────────────────────────────────
--- Opt each Omarchy Quickshell surface into the global blur above. Without this
--- the engine never samples through the bar / OSD / polkit / etc.
--- These rules are additive to Omarchy's own no_anim layer rules in
--- default/hypr/apps/omarchy-shell.lua -- they don't replace them.
+-- ── Blur on shell layer surfaces: OFF (2026-12-08) ────────────────────────
+-- The rule at the end of this block opted Omarchy's shell surfaces into the
+-- global blur above. It is commented out: every surface it named is opaque in
+-- both themes (each shell.*.toml ships background-alpha = 1.0), so it drew
+-- nothing, and it was not free.
 --
--- READ THIS FIRST: as the themes ship today, this whole rule is INERT.
+-- Hyprland blurs a layer afresh on every frame whose damage reaches the
+-- layer's box, including where ignore_alpha leaves nothing drawn: a layer
+-- takes new_optimizations' cached blur only when its rule sets xray
+-- (IHyprRenderer::shouldUseNewBlurOptimizations, Hyprland 0.57.2). Each
+-- repaint touching a freshly blurred surface is also widened by the blur's
+-- reach, about 465px on every side at size 3 / passes 5 (CRenderPass::render).
+-- Every surface here but the bar is a full-screen layer -- Omarchy's
+-- OverlayWindow, polkit, the lock preview and the keyboard panel anchor all
+-- four edges -- so while one was up, a change anywhere on screen paid a blur.
+-- Measured on the volume OSD, shown over IPC every 100ms at 165Hz with a 12px
+-- probe timing compositor frames (2026-12-08), two rounds each: in the rule
+-- 82-83 fps with every frame late, out of it 164-165 fps with 0-1% late.
+-- Hyprland's GPU time was 67% against 58%, and 12% with no OSD up: even
+-- unblurred, every step of a full-screen panel repaints the whole screen.
 --
--- Every surface it names is opaque. shell.bar.toml sets background-alpha = 1.0
--- (as do shell.menu.toml and shell.notifications.toml, whose surfaces have left
--- this rule; see below), and an opaque pixel has nothing to blur through; the two scrims are at 0.25, under the
--- ignore_alpha below, so they render sharp by design. (shell.launcher.toml sets
--- 1.0 too, but it is not why anything here is inert: nothing reads launcher.* on
--- 4.0.4 -- the launcher IS omarchy-menu, which has since left this rule; see
--- below.) Nothing
--- here is currently reaching the screen. It is kept, rather than deleted,
--- because it is the entire cost of re-enabling glass: drop one alpha in a
--- theme and that surface frosts again with no compositor-side change.
+-- Kept, commented, as the whole cost of bringing glass back: lower a
+-- background-alpha in a theme and uncomment it. Three things to know then.
 --
--- Window blur is a different setting and is NOT inert -- decoration.blur above
--- is what the unfocused 0.875 window opacity reads through. This rule only ever
--- governed the shell's own LAYER surfaces.
+-- ignore_alpha leaves any pixel below that alpha unblurred. A card and the
+-- scrim behind it are one layer surface, so per layer the only controls are
+-- blur on/off and this threshold; 0.6 sits between the scrims (0.25) and a
+-- translucent card, so the card frosts while the backdrop stays sharp. A card
+-- set BELOW 0.6 silently gets no blur, and a scrim set above it blurs the
+-- desktop behind the dim. (It started at 0.1, only to keep the transparent
+-- margin around a centred card from blurring into a rectangle.)
 --
--- ignore_alpha leaves any pixel below that alpha unblurred. It started at 0.1,
--- purely to keep the fully-transparent margin around rounded cards (menu,
--- polkit, notifications are fullscreen layers with a centred card) from
--- blurring into a rectangle.  The launcher is not a fourth: Omarchy's SUPER+SPACE
--- is the menu plugin on the omarchy-menu namespace. Here SUPER+SPACE is the
--- supermenu (omarchy-supermenu), and omarchy-menu is what `omarchy menu` and
--- the scripts still open. Neither is in the list any more -- see below.
+-- The bar would do better in a rule of its own with xray = true: that draws
+-- the cached blur of the wallpaper, which is what sits behind the bar anyway,
+-- at next to no cost (read from the source, not measured). xray on a
+-- full-screen panel would frost the wallpaper rather than the windows under
+-- its card.
 --
--- It is 0.6 because a card and the scrim behind it are the SAME layer surface,
--- so Hyprland cannot blur them differently -- per layer the only controls are
--- blur on/off and this threshold. 0.6 sits between the two, so a translucent
--- card frosts while its scrim stays sharp and the windows behind it stay
--- readable. That is what it did at the alphas this shipped with before the
--- surfaces went opaque (bar 0.72, menu 0.92) and what it would do again at any
--- alpha above 0.6. The launcher figures on record -- 0.85 with a 0.35 scrim --
--- never reached the screen at any point, since nothing reads launcher.*.
+-- blur_popups extends blur to a layer's popups (bar module menus, panel
+-- flyouts).
 --
--- So the number to watch when re-enabling glass is 0.6: a card set BELOW it
--- silently gets no blur, and a scrim set above it starts blurring the desktop
--- behind the dim -- which for the switcher, were it added back, defeats the
--- point of being able to see what you are switching between.
+-- What left the rule before it went off, each opaque:
+--  - omarchy-menu, and our two plugins: window-switcher-hud
+--    (omarchy-cllpse-plugin-switcher/, symlinked to
+--    ~/.config/omarchy/plugins/cllpse.window-switcher) and supermenu
+--    (omarchy-cllpse-plugin-supermenu/, symlinked to
+--    ~/.config/omarchy/plugins/cllpse.supermenu, the launcher SUPER+SPACE
+--    opens). Full-screen, with the menu's 0.25 scrim under ignore_alpha, the
+--    switcher's off (showScrim in Hud.qml) and none in the supermenu by
+--    default (`backdrop` in Supermenu.qml). Measured on the switcher with Qt's
+--    render-loop timing while its highlight faded: frames every 16-17ms
+--    (60 fps) in the rule, every 8ms (120 fps, the output's rate then) out of
+--    it. The menu and the supermenu came out with it, unmeasured.
+--  - omarchy-notifications (2026-12-07). Omarchy keeps its layer mapped while
+--    idle (Service.qml: remapping re-evaluates focus), an invisible 873x2160
+--    strip down the right edge, unmapped only under a fullscreen window, and
+--    every frame of the switcher damages the whole screen. With the switcher
+--    open and stepped every 250ms, a stand-in strip under this rule took late
+--    frames from 7-12% to 28-29%, and the same strip unblurred cost nothing;
+--    the probe inside the real strip cost Hyprland 6-7 points more GPU than
+--    outside it.
 --
--- blur_popups extends blur to child dropdowns (bar module menus, panel flyouts).
---
--- Also not matched, though they used to be: the three full-screen surfaces
--- whose cards bind the menu's colours. omarchy-menu, and our two plugins --
--- window-switcher-hud (omarchy-cllpse-plugin-switcher/, symlinked to
--- ~/.config/omarchy/plugins/cllpse.window-switcher) and supermenu
--- (omarchy-cllpse-plugin-supermenu/, symlinked to
--- ~/.config/omarchy/plugins/cllpse.supermenu, the launcher SUPER+SPACE opens).
---
--- With those cards opaque the blur drew nothing on any of them. The menu's 0.25
--- scrim is under ignore_alpha, the switcher's scrim is off (showScrim in
--- Hud.qml), and the supermenu draws none by default (`backdrop` in
--- Supermenu.qml). And it was not free: blurring a full-screen layer costs the
--- compositor a full-screen blur on every frame that changes. Measured on the
--- switcher with Qt's render-loop timing while its highlight faded: frames every
--- 16-17ms (60 fps) with the namespace in this rule, every 8ms (120 fps, the
--- output's full rate) without it, Qt itself rendering in ~0ms either way. The
--- menu and the supermenu are the same kind of surface and came out with it; they
--- were not measured separately. Every animation on them paid it -- the open and
--- close fades, and any selection fade.
---
--- If the menu goes translucent again and these should frost with it, add them
--- back here knowing that is the price.
---
--- Also not matched since 2026-12-07: omarchy-notifications. Its cards are
--- opaque too, and Omarchy keeps the layer mapped while idle (Service.qml:
--- remapping re-evaluates focus), an invisible 873x2160 strip down the right
--- edge, unmapped only under a fullscreen window. Hyprland re-ran its blur on
--- every frame whose damage reached that strip, and every frame of the switcher
--- damages the whole screen. Measured at 165Hz with a 12px probe timing
--- compositor frames, the switcher open and stepped every 250ms: a stand-in
--- strip under this rule took late frames from 7-12% to 28-29%, and the same
--- strip unblurred cost nothing; the probe inside the real strip cost Hyprland
--- 6-7 points more GPU than outside it. A translucent notifications theme would
--- need it back here, at that price.
---
--- Not matched: omarchy-background (the wallpaper itself) and the transient
+-- Never named: omarchy-background (the wallpaper itself) and the transient
 -- omarchy-bar-drag-ghost / -move-ghost surfaces.
-hl.layer_rule({
-  match = { namespace = "^omarchy-(bar|osd|polkit|clipboard|emojis|reminders|image-selector|network-qr|keyboard-panel|lock-preview)$" },
-  blur = true,
-  blur_popups = true,
-  ignore_alpha = 0.6,
-})
+--
+-- hl.layer_rule({
+--   match = { namespace = "^omarchy-(bar|osd|polkit|clipboard|emojis|reminders|image-selector|network-qr|keyboard-panel|lock-preview)$" },
+--   blur = true,
+--   blur_popups = true,
+--   ignore_alpha = 0.6,
+-- })
 
 -- A short fade-in on the keyboard-driven panels, and on our switcher and
 -- supermenu.

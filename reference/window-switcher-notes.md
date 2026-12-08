@@ -884,8 +884,8 @@ plugin-side theming. Under **omarchy-cllpse-theme** that means:
 
 - corner radius follows `decoration:rounding` (16) like every shell surface;
 - the card is opaque — `[menu] background-alpha` is 1.0 in
-  `*/shell.menu.toml`, so the card is solid and the layer
-  blur rule is inert for it;
+  `*/shell.menu.toml`, so the card is solid and blur would draw nothing on
+  it;
 - the scrim **binds `Color.menu.scrim`**, so it is the same dim the SUPER+SPACE
   menu draws — **when it is drawn at all: it is switched off for now.**
   `readonly property bool showScrim: false` in `Hud.qml` hides it, and the card

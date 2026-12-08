@@ -287,7 +287,7 @@ Three facts drive the mapping:
 | blur size / passes | `3` / `5` | effective spread ≈ size × 2^(passes−1), so ≈48 against ≈32 for section 5's own 8/3 [chosen]. Picked live on 2026-10-11 from `7` / `4` (≈56), via 8/4, 6/4 and 4/5 (≈64): a touch less blur, with the 5th pass's smoother falloff. The earlier walk found 12/4 (≈96), 10/4 and 8/4 washed the backdrop into a flat field, and 6/3 (≈24) lost the glass altogether. More passes rather than a larger size because for a given spread more passes at smaller size renders smoother — dual-Kawase widens by pushing sampling offsets apart, and large offsets artifact first |
 | blur vibrancy / vibrancy_darkness | `0.50` / `0.50` | macOS boosts saturation behind glass [chosen]; 0.30 until 2026-10-11, raised live for more colour from the backdrop — Hyprland leaves vibrancy_darkness at 0, which barely touches dark backdrops and left the dark theme's glass flat next to the light one; matched so both saturate alike |
 | blur brightness / contrast | `1.0` / `1.0` | macOS does not darken [chosen] — Hyprland defaults to 0.8172 / 0.8916 |
-| blur popups | `true` | blur behind an app's right-click menus and dropdowns [chosen] — Hyprland defaults to off, as this desktop was until Omarchy 4.6's `glass.lua` (the glassy toggles, dock-glassy on by default) turned it on on 2026-12-07; kept on request, and set in the table re-applied after the toggles so it holds without one. The shell's own menus are layer surfaces, under `blur_popups` in the layer rule |
+| blur popups | `true` | blur behind an app's right-click menus and dropdowns [chosen] — Hyprland defaults to off, as this desktop was until Omarchy 4.6's `glass.lua` (the glassy toggles, dock-glassy on by default) turned it on on 2026-12-07; kept on request, and set in the table re-applied after the toggles so it holds without one. The shell's own menus are popups of layer surfaces, which only a layer rule's `blur_popups` reaches, and that rule is commented out since 2026-12-08 |
 | blur noise | `0.02` | frosted grain, just above Hyprland's 0.0117 [chosen] — largely academic at these alphas: only 8–12% of the noisy backdrop shows through the menu (0.92) or a window (0.875) |
 | active / inactive opacity | `1.0` / `0.875` | macOS windows are opaque when focused [chosen]; unfocused stays translucent so the blur pass renders through — overrides Omarchy's 0.985/0.96. Focused went 1.0 → 0.97 → 0.98 → `0.99`, which shipped for a long while to give the focused window a hair of the same glass rather than a flat cutout, at ~60% of the blur cost (15.1% vs 13.0% `drm-engine-gfx`); returned to `1.0` on request. Ghostty and Cursor alone had `0.98` focused on 2026-10-11, removed on request. A window showing a playing video stays `1.0` unfocused too [chosen] |
 | dim_inactive | `false` | [chosen] — tried at 0.10 and removed; a darkening pass stacked on the unfocused opacity muddied it and worked against the blur-through the opacity is there for |
@@ -344,20 +344,23 @@ alpha unblurred. Setting that threshold at 0.6 puts it between the scrims (0.25)
 and every card (1.0), so cards would stay frosted while the backdrop stays
 sharp. If a card's alpha is ever taken below 0.6 it will silently lose its blur.
 Every card now sits at the other end. Bar, menu, notifications, tooltip and lock
-are all at 1.0, so none of them has anything to blur *through* and the layer blur
-rule is inert for all of them. The rule is kept rather than deleted: it is what
-makes the effect reappear the moment any `background-alpha` is taken back below
-1.0. Inert is not the same as free, though. Measured on the window switcher —
-a full-screen layer — with Qt's render-loop timing, being in the rule held its
-animations to 60 fps on the 120Hz output against 120 fps without it, while
-drawing nothing. The menu, the switcher and the supermenu were taken out of the
-rule for that, and on 2026-12-07 so was notifications, whose layer stays
-mapped while idle (see its row). The other full-screen surfaces still in it
-have not been measured. The scrims were
-deliberately left translucent, and they sit under `ignore_alpha` (0.6), so they
-were never blurred in the first place.
+are all at 1.0, so none of them has anything to blur *through*, and the layer
+blur rule drew nothing on any of them. It is commented out since 2026-12-08,
+kept in `looknfeel-decoration.lua` as what brings the effect back the moment
+any `background-alpha` is taken below 1.0. Inert was not free: Hyprland blurs a
+layer afresh on every frame that touches it, and every surface in the rule but
+the bar is a full-screen layer. Measured on the window switcher with Qt's
+render-loop timing, being in the rule held its animations to 60 fps on the
+120Hz output against 120 fps without it; the menu, the switcher and the
+supermenu were taken out for that, and on 2026-12-07 notifications, whose layer
+stays mapped while idle (see its row). On 2026-12-08 the volume OSD, stepped
+every 100 ms at 165Hz, ran at 82 fps with every frame late in the rule against
+165 fps out of it, and the rest of the rule went. The scrims were deliberately
+left translucent, and they sit under `ignore_alpha` (0.6), so they were never
+blurred in the first place.
 
-**All of these depend on layer blur reaching the shell's surfaces.**
+**All of these depend on layer blur reaching the shell's surfaces**, which
+takes uncommenting that rule first.
 Translucency without blur looks washed out, not like macOS. If blur can't be
 applied to those layers, set every value back to 1.0 and say so — don't ship
 half the effect.

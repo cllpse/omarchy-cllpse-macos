@@ -361,14 +361,16 @@ neither `pgrep` form is relied on: `pgrep -x cursor` found nothing when this was
 written (on 3.22.7 the main process's name reads `cursor`, every helper's `electron`),
 and `pgrep -f` matches its own caller.
 
-The blur `layer_rule` only opts the shell surfaces *into* blur; the matching
-translucency (`background-alpha`) is the theme's half —
-`*/shell.*.toml`. Blur shows nothing until both are in place. The rule no longer
-covers `omarchy-menu` or either plugin (`omarchy-window-switcher-hud`,
-`omarchy-supermenu`). All three are full-screen layers with opaque cards, so the
-blur drew nothing on them, yet blurring a full-screen layer halved its frame
-rate while it animated: 120 fps to 60 fps, measured on the switcher with Qt's
-render-loop timing (`looknfeel-decoration.lua` has the numbers).
+The blur `layer_rule` that opted the shell surfaces *into* blur is commented
+out (2026-12-08); the matching translucency (`background-alpha`) is the
+theme's half — `*/shell.*.toml` — and every card there is opaque, so it drew
+nothing. It still cost: Hyprland blurs a layer afresh on every frame that
+touches it, and every surface it named but the bar is a full-screen layer. The
+volume OSD, stepped every 100 ms, ran at 82 fps with every frame late in the
+rule against 165 fps out of it. The menu and both plugins had left it earlier
+(120 fps to 60 on the switcher), and notifications on 2026-12-07.
+`looknfeel-decoration.lua` has the numbers, and what to change if an alpha is
+lowered again.
 
 A second `layer_rule` re-enables Hyprland's layer fade (measured ~130ms when `fadeLayersIn` sat at the old 100ms floor; 60.6ms now, 10 frames at 165Hz) for the
 keyboard-driven panels — menu, clipboard, emojis, image-selector,

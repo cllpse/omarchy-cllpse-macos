@@ -269,18 +269,19 @@ same name (`omarchy-cllpse-theme-dark` / `-light`).
   (`fadeSwitch`): Omarchy leaves it off, so the opacity and blur snap on focus
   change; here it runs at the 60.6ms floor on `default`, the plugins' timing. It sets no border *colour*: both borders come from
   the active theme's `colors.toml` via the generated `hyprland.lua`.
-  `looknfeel-decoration.lua` also carries an `hl.layer_rule` opting the Omarchy
-  shell surfaces (`omarchy-bar|osd|polkit|clipboard|emojis|reminders|`
-  `image-selector|network-qr|keyboard-panel|lock-preview`) into that
-  blur — `blur_popups` on, `ignore_alpha = 0.6`, which sits between the scrims
-  (0.25) and the cards (all 1.0) so the dimmed backdrop stays sharp. The menu,
-  the window switcher and the supermenu are left out. They are full-screen
-  layers whose blur drew nothing (opaque cards, scrims off or under
-  `ignore_alpha`), and it halved their frame rate while they animated: 120 →
-  60 fps, measured on the switcher. Notifications left too (2026-12-07): its
-  layer stays mapped while idle, an invisible strip down the right edge, and
-  its blur cost the open switcher about a fifth of its frames. With every card opaque the blur is currently inert;
-  the rule is kept so it returns if an alpha is lowered again. Additive to Omarchy's own `no_anim` layer rules.
+  No Omarchy shell surface is blurred. `looknfeel-decoration.lua` carries the
+  `hl.layer_rule` that opted them in (`omarchy-bar|osd|polkit|clipboard|`
+  `emojis|reminders|image-selector|network-qr|keyboard-panel|lock-preview`,
+  `blur_popups` on, `ignore_alpha = 0.6` between the scrims at 0.25 and a
+  card) commented out since 2026-12-08. Every card is opaque, so it drew
+  nothing, but Hyprland blurs a layer afresh on every frame that touches it,
+  and all of those but the bar are full-screen layers: the volume OSD,
+  stepped every 100 ms, ran at 82 fps with every frame late in the rule
+  against 165 fps out of it. The menu, the window switcher and the supermenu
+  had left it earlier for the same reason (120 → 60 fps on the switcher), and
+  notifications on 2026-12-07 (its layer stays mapped while idle, an invisible
+  strip down the right edge). Uncomment it if an alpha is lowered again; the
+  file says what to change for the bar.
 - **The window switcher opens from any screen corner as well as `SUPER+TAB`.**
   The plugin maps four one-pixel layer surfaces
   (`omarchy-window-switcher-corner`), one per corner of each output and bound
@@ -439,10 +440,10 @@ same name (`omarchy-cllpse-theme-dark` / `-light`).
   `Color.qml` default, not the generated value — that's why each file restates
   its full section, and it matters most for `lock`, whose `background-alpha`
   default (0.8) is exactly what we are overriding.
-  Because every card is opaque, the layer blur rule is currently inert for all of
-  them; it is kept so the effect returns if any alpha is lowered again. Inert is
-  not free on a full-screen layer, though: the menu, the switcher and the
-  supermenu were taken out of it because it halved their animation frame rate. The dark/light copies are currently identical
+  Because every card is opaque, the layer blur rule drew nothing on any of
+  them, and it is commented out since 2026-12-08: inert is not free on a
+  full-screen layer, and it halved the frame rate of every one measured.
+  Uncomment it if any alpha is lowered again. The dark/light copies are currently identical
   (same α over each mode's own `background` colour); tune light up if it reads
   washed out.
 - **Focused windows fully opaque, unfocused at 0.875 so the blur renders through.**
