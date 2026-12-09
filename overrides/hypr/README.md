@@ -83,9 +83,9 @@ unbinds it; the line's description now says `Supermenu`.
 
 Omarchy's menu itself stays installed and reachable through `omarchy menu` and
 the scripts that use it as a picker. Its other chord, `SUPER+ALT+SPACE`, is one
-the allowlist already prunes, and it now opens Flea instead
-([`../flea/README.md`](../flea/README.md) §6). Every entry the menu holds is
-searchable in the supermenu.
+the allowlist already prunes, and it now opens Files, Omarchy's file manager
+since 4.6, from `macos-shortcuts.lua` (it opened Flea until 2026-12-09). Every
+entry the menu holds is searchable in the supermenu.
 
 ## From the step table
 
@@ -129,7 +129,8 @@ sends the terminal's own Ctrl+Shift+W there instead of nothing — plus the
 close ladder above the tab, which is graceful `hl.dsp.window.close()` requests
 rather than synthesized chords and so needs no guard: `SUPER+Q` (and its
 synonym `SUPER+SHIFT+W`) closes the focused window, `SUPER+SHIFT+Q` closes
-every window of its class) and
+every window of its class; and `SUPER+ALT+SPACE`, Cmd+Option+Space, opens
+Files through Omarchy's `omarchy-launch-files`) and
 `window-management-mod.lua` (window nav/arrangement moved `SUPER` →
 `CTRL+ALT`, working around the Preonic firmware's key overrides suppressing
 `SUPER` on the keys they trigger on) are synced in *after* the unbinds, so

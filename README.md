@@ -58,7 +58,6 @@ sudo pacman -S lsd ghostty yazi keyd python-secretstorage msedit
 sudo pacman -S cursor-bin                        # the `omarchy` repo, not `extra`
 omarchy-install-editor-vscode                    # optional, for the vscode step; first: it overwrites VS Code's settings.json
 yay -S bibata-cursor-theme-bin ytm-player        # AUR — pacman -S will NOT find these two
-omarchy pkg add flea                             # Omarchy's repo — the file manager, step 7j
 omarchy-install-service-tailscale                # step 7i: the daemon, the login, the operator bit
 yay -S ryzenadj                                  # step 10 — only on the Ryzen box it is gated on
 sudo pacman -S avr-gcc avr-libc dfu-programmer   # step 7k — only to build and flash the Twister's firmware
@@ -534,16 +533,14 @@ same name (`omarchy-cllpse-theme-dark` / `-light`).
   `sudo tailscale up --accept-routes` — what that installer runs — fails until
   `--ssh` is added to it. It refuses rather than silently turning SSH back off.
   Full detail in [`overrides/tailscale/README.md`](overrides/tailscale/README.md).
-- **Flea is the file manager, but not on SUPER+SHIFT+F.** Step 7j makes
-  [Flea](https://github.com/thisisgm/flea) the answer for opening a folder,
-  for "Show in folder" and for Open/Save dialogs. That is what Flea's own
-  `flea --default` does, minus its keys block: that block takes SUPER+SHIFT+F,
+- **Files is the file manager, opened on SUPER+ALT+SPACE.** Omarchy 4.6
+  ships Files (`folio`) and points folders, "Show in folder" and Open/Save
+  dialogs at it; nothing here changes that. Omarchy opens it on SUPER+SHIFT+F,
   which here is the Cmd+Shift+F → Ctrl+Shift+F forward (find in files in
-  Cursor). Flea opens on SUPER+ALT+SPACE instead, macOS's Cmd+Option+Space.
-  Re-running `flea --default` by hand, or flipping *Make Flea the default* in
-  Flea's Settings ▸ About, puts the block back and takes the chord until the
-  next `apply.sh flea`. Full detail in
-  [`overrides/flea/README.md`](overrides/flea/README.md).
+  Cursor), so `macos-shortcuts.lua` opens it on SUPER+ALT+SPACE instead,
+  macOS's Cmd+Option+Space, through the same `omarchy-launch-files`. Until
+  2026-12-09 that chord and all three roles were Flea's, set by a step 7j that
+  is gone.
 - **brwsr is the browser, set from a step `--all` skips.** `apply.sh brwsr`
   installs [brwsr](https://github.com/cllpse/brwsr) from its latest release,
   or updates it when it is not running, makes it the default browser, and
@@ -624,9 +621,9 @@ comm -23 <(pacman -Qqe | sort -u) \
 ```
 
 That prints every explicitly-installed package Omarchy's own lists do not
-contain — 35 here. Fifteen of them are this repo's dependencies and are covered in
+contain — 34 here. Fourteen of them are this repo's dependencies and are covered in
 [`overrides/README.md`](overrides/README.md) (`avr-gcc`, `avr-libc`, `bibata-cursor-theme-bin`,
-`cursor-bin`, `dfu-programmer`, `flea`, `ghostty`, `keyd`, `lsd`, `msedit`,
+`cursor-bin`, `dfu-programmer`, `ghostty`, `keyd`, `lsd`, `msedit`,
 `python-secretstorage`, `ryzenadj`, `tailscale`, `yazi`, `ytm-player`). Four more — `cmake`, `ninja`,
 `qt6-connectivity`, `qt6-tools` — are build dependencies, not runtime ones:
 the `io.github.thisisgm.omapods` `setup` script pulls them in to compile the
@@ -786,7 +783,7 @@ drop-in instead (step 7c), which no update can reach.
 
 Two things worth knowing after an update: the entry change needs no relogin, but
 `environment.d` does, so a *first* install wants a logout before Figma runs as a
-native Wayland client at the right scale. And `keyd` — one of the four packages
+native Wayland client at the right scale. And `keyd` — one of the three packages
 this repo depends on and installs none of, for Figma's `Cmd`+click and
 `Cmd`+scroll — is configured by step 8b and not installed by it. Step 8b also installs a `keyd.service` drop-in that
 restarts the daemon after a segfault, because keyd 2.6.0-5 dumped core twice in

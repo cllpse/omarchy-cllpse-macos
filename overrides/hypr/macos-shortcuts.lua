@@ -473,6 +473,26 @@ o.bind("SUPER + minus", "Zoom out (Cmd+-)", zoom("minus"))
 -- release_input_capture, send_key_state, send_shortcut, submap, window,
 -- workspace.
 
+-- ── Cmd+Option+Space: a Files window ────────────────────────────────────────
+-- Apple lists Cmd+Option+Space under Spotlight, as the way "to perform a
+-- Spotlight search from a Finder window", and it opens a Finder window from
+-- anywhere. This opens Files, the file manager Omarchy ships since 4.6
+-- (`folio`), through the same `omarchy-launch-files` Omarchy binds to
+-- SUPER + SHIFT + F. That chord is the forwarder's Cmd+Shift+F -> Ctrl+Shift+F
+-- here (find in files) and SUPER + ALT + SHIFT + F is pruned, so this is the
+-- one key that opens Files.
+--
+-- SUPER + ALT + SPACE is Omarchy's "Apps" (the dock's app grid), which
+-- keybind-allowlist.conf prunes, and it stays OUT of the allowlist on purpose:
+-- the `keybinds` block unbinds whatever Omarchy puts there now or later, and
+-- this block, synced after it, is the one that survives -- the SUPER + W
+-- pattern above. From 2026-10-09 to 2026-12-09 the chord opened Flea, from a
+-- step of its own; Files took it when that step was retired.
+--
+-- Reachable while Figma is focused through the figma:C keyd layer's SPACE
+-- carve-out, which a held ALT passes through (see below).
+o.bind("SUPER + ALT + SPACE", "Files", { omarchy = "files" })
+
 -- ── Figma: make SUPER actually BE Ctrl, below the compositor ────────────────
 -- The forwarder above translates Cmd+<key>, which covers most of Figma. It
 -- cannot cover the other two gestures, and that is a hard limit rather than an
@@ -494,7 +514,7 @@ o.bind("SUPER + minus", "Zoom out (Cmd+-)", zoom("minus"))
 -- sees SUPER, so a chord the layer does not carve out cannot reach a bind
 -- here. The layer's own carve-outs are TAB (the window switcher, since Cmd+Tab
 -- is the app switcher on macOS and not a Figma shortcut), SPACE (the
--- supermenu, the top bar toggle and Flea: Cmd+Space is Spotlight on macOS)
+-- supermenu, the top bar toggle and Files: Cmd+Space is Spotlight on macOS)
 -- and Q (below). WM_MOD is untouched -- it is Ctrl+Alt, and the Control key's
 -- own layer (figma_ctrl) keeps Control on every chord but C -- so workspaces
 -- and window management still work, which is the way out. Note the corollary:

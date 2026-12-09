@@ -173,16 +173,20 @@ FreeType autohints TrueType there regardless. Probe:
 `fc-match -v 'SFProText Nerd Font Propo' | grep autohint`. See
 `overrides/fontconfig/README.md`.
 
-### `flea --default` takes Cmd+Shift+F
+### Files is Omarchy's, and a user `portals.conf` hides its file dialogs
 
-Flea (the `flea` package, in Omarchy's repo) is the file manager. Its own `flea --default` appends a
-keys block to the **end** of `bindings.lua` that rebinds SUPER+SHIFT+F (our
-Cmd+Shift+F → Ctrl+Shift+F forward) and SUPER+ALT+SHIFT+F (allowlist-pruned).
-It lands after our fences, so it wins on file position and the allowlist cannot
-prune it. Flea's Settings ▸ About switch runs the same command. `apply.sh flea`
-does the rest of `--default` itself, removes that block and binds Flea to
-SUPER+ALT+SPACE. Probe: `grep -n 'flea --default: begin' ~/.config/hypr/bindings.lua`.
-See `overrides/flea/README.md`.
+Omarchy 4.6's Files (`folio`) opens folders (its packaged `mimeapps.list`),
+answers "Show in folder" (its D-Bus service) and Open/Save dialogs
+(`FileChooser=folio;gtk` in `~/.config/xdg-desktop-portal/hyprland-portals.conf`).
+Nothing here configures it. Its SUPER+SHIFT+F is our Cmd+Shift+F forward, so
+`macos-shortcuts.lua` opens it on SUPER+ALT+SPACE. xdg-desktop-portal takes its
+whole config from the first file it finds, `~/.config` first, and Omarchy's
+migrations skip installing theirs when a `portals.conf` is there: Flea's (the
+file manager, and `apply.sh flea`, until 2026-12-09) left this machine without
+the Files chooser and the keyring Secret portal. A user-level
+`mimeapps.list` line or `dbus-1/services/` file shadows Files the same way.
+Probe: `ls ~/.config/xdg-desktop-portal/` lists only `hyprland-portals.conf`,
+and `xdg-mime query default inode/directory` prints `folio.desktop`.
 
 ### The Twister runs a custom firmware; its EEPROM resets on a layout change
 

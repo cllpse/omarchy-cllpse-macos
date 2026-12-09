@@ -49,7 +49,7 @@ without the other. `bash` is out: its block is shell aliases, and
 its fzf and `lsd` colours follow the active theme at every new shell on their
 own. The set
 leaves out keyboard layout, the `git` pager, session env, the repair hook, input
-remapping, which file manager the desktop asks for (`flea`), the Twister's
+remapping, the Twister's
 firmware (`twister`), and everything
 needing sudo or the network; also `display`, a
 hardware preference that can resize everything on screen, and `chromium-user`,
@@ -66,7 +66,7 @@ the command line — that holds a step writing something Hyprland reads, and sti
 runs in its canonical position, last, rather than where it was added.
 
 Those steps are listed by id in `HYPR_RELOAD` rather than inferred: `hypr`,
-`flea`, `display`, `xkb`, `keyd` and `theme`. Any other step on its own, `bar`
+`display`, `xkb`, `keyd` and `theme`. Any other step on its own, `bar`
 or `ryzen` or `chromium-policy`, leaves Hyprland alone. Until 2026-11-13 the
 list was the other way round, the two steps that needed no reload (`bar` and
 `tailscale`), so every other single step rebuilt the whole Lua state for
@@ -118,9 +118,7 @@ Some steps are inert or actively wrong alone: `monospace` points the monospace
 font at a family `fonts` installs, `theme` asks Omarchy to set a theme
 `symlinks` puts in place, `omarchy` enables a plugin id whose directory is that
 same symlink, `keyd` defines the `figma:C` / `figma_ctrl:C` layers that
-`hypr`'s `macos-shortcuts.lua` actually binds, `flea` binds SUPER+ALT+SPACE in a
-block that only survives if it lands after the `keybinds` block `hypr` writes,
-and `figma` installs the app whose launcher entry `applications` corrects.
+`hypr`'s `macos-shortcuts.lua` actually binds, and `figma` installs the app whose launcher entry `applications` corrects.
 `monospace` and `theme` also pull in `state`, which records the font and theme
 revert.sh puts back (on their own they did not until 2026-11-12, so revert had
 nothing to restore). `--list` shows what each one needs.
@@ -177,7 +175,6 @@ install are behind opt-in steps: Figma Desktop (`figma`) and brwsr (`brwsr`).
 | `yay -S` (AUR) | `ryzenadj` | the CPU power limits (step 10), and only on the machine this repo was measured on — a Ryzen 7 8745HS in a Geekom A8. The step checks `/proc/cpuinfo` and DMI before writing anything, so on any other hardware it is inert whether or not `ryzenadj` is installed. `ryzen_smu` (DKMS) is optional and only buys the read-back of the live limits |
 | `pacman -S` (daemon) | `keyd` | Figma's Cmd+click / Cmd+scroll (step 8b). The first dependency that is a system service rather than a program — `tailscale` below is the other — and one of the two `apply.sh` configures with **sudo** (`ryzenadj` above is the other) — it writes `/etc/keyd/default.conf` and adds you to the `keyd` group. Install it *before* applying, or the step skips and you re-run later |
 | `pacman -S` (daemon) | `tailscale` | reaching this machine's shell from the tailnet (step 7i). The second dependency that is a system service, and unlike `keyd` it needs no sudo here — install it with Omarchy's own `omarchy-install-service-tailscale`, which enables the daemon, logs in, and grants this user Tailscale's operator bit, which is what keeps step 7i passwordless. Absent, the step skips and says so |
-| AUR, via `omarchy pkg aur add` | `flea-bin` | the file manager (step 7j): folders, "Show in folder" and Open/Save dialogs all go to Flea, opened on SUPER+ALT+SPACE. The fourth dependency `apply.sh` configures but does not install. Upstream's recommended package: `omarchy pkg aur add flea-bin`, kept current by `omarchy update`. Omarchy's repository carries the same release as `flea` a day or more later. Install one, never both. Absent, the step skips and gives the command |
 | `mise use -g` | `hunk` `gh` | the `git diff` pager, on its own terminal-following theme; `gh` is what the row below runs through — this machine takes it from mise rather than `pacman`, so it is missing from a package-list restore too |
 | `gh extension install` | `dlvhdr/gh-dash` | the `dash` alias, and its theme-set colour hook |
 | Omarchy menu: Install > AI > T3 Code | the app's self-updating AppImage, `~/.local/share/t3code/` (Omarchy 4.5; the `t3code-bin` package before) | the coding-agent app whose 57 colours step 7's template all sets from the theme (Omarchy's sets 25, and T3 Code generated the rest from the accent's hue: a blue-violet cast under both themes). Absent, the step skips and names the menu entry |
@@ -219,10 +216,8 @@ a property of how the call is written, not a promise:
   component, so the slot loads nothing and the bar looks merely one widget
   shorter. The daemon behind it is *not* checked — `librepods` missing shows
   up as an icon that reads nothing, which at least points at itself.
-- *Guarded, with a skip message, and the skip tells you the command*: `keyd`,
-  `ytm-player` and `flea`. Without `flea`, folders, "Show in folder" and file
-  dialogs stay on Nautilus and the GTK chooser, and SUPER+ALT+SPACE is never
-  bound. Without `keyd`, Figma keeps Ctrl+click and Ctrl+scroll on
+- *Guarded, with a skip message, and the skip tells you the command*: `keyd`
+  and `ytm-player`. Without `keyd`, Figma keeps Ctrl+click and Ctrl+scroll on
   the pinky; nothing else on the desktop changes, since the only remap is issued
   at runtime on Figma focus and dropped again on blur. Without `ytm-player`,
   the theme template and its hook are skipped — and `python-secretstorage` is
@@ -325,7 +320,6 @@ script works the same whether you run it by hand or `apply.sh` calls it.
 | 7f2 | Post-update repair hook — re-link what an `omarchy update` could quietly take out. **Full detail: [`hooks/README.md`](hooks/README.md).** | `~/.config/omarchy/hooks/post-update.d/cllpse-macos-repair.sh` (symlinked) |
 | 7h | Five targeted `jq` writes into `shell.json`: the switcher and supermenu plugins, a transparent bar, the recorded bar layout, disabled first-party plugins. And Omarchy's dock off, through `omarchy dock visibility off`: auto-hidden it stays mapped as an invisible, blurred strip the width of the screen, which made the switcher drop frames. **Full detail: [`omarchy/README.md`](omarchy/README.md).** | `~/.config/omarchy/shell.json` (`dock.visibility` through Omarchy's command, which also drops `~/.local/state/omarchy/toggles/hypr/dock-glassy.lua`), `~/.config/omarchy/hooks/post-boot.d/cllpse-bar-layout.sh` (symlinked), `$STATE/previous-dock-visibility` |
 | 7i | Tailscale SSH: one `RunSSH` pref so other tailnet nodes can reach this machine's shell — **no** `sshd`, host keys, `authorized_keys` or open port, and `ufw` untouched. Needs no sudo (Omarchy's installer already granted the operator bit) and never prompts. Also warns when the tailnet's policy allows nobody. **Full detail: [`tailscale/README.md`](tailscale/README.md).** | `RunSSH` in tailscaled's prefs, and nothing on disk |
-| 7j | Flea as the desktop's file manager: the folder handler, the user-level `org.freedesktop.FileManager1` registration behind "Show in folder", and Flea's own `flea --picker` for Open/Save dialogs. That is everything `flea --default` does except its keys block, which takes SUPER+SHIFT+F from the Cmd+Shift+F forward. The step removes that block when it finds it and binds Flea to SUPER+ALT+SPACE instead (macOS's Cmd+Option+Space). Needs no sudo. **Full detail: [`flea/README.md`](flea/README.md).** | `~/.config/mimeapps.list`, `~/.local/share/dbus-1/services/org.freedesktop.FileManager1.service`, `~/.config/xdg-desktop-portal/portals.conf`, the `flea --picker` block and a `: flea` fenced block in `~/.config/hypr/bindings.lua` |
 | 7j2 | brwsr as the browser: installed, or updated to its latest GitHub release when that is newer and brwsr is not running (the `.sha256` checked, the release's own `install.sh` run); made the default with the call `omarchy default browser` makes for the browsers it lists, which it cannot do for brwsr; and a row of its own under the Omarchy menu's Setup ▸ Defaults ▸ Browser, in a fence just inside the menu extension's opening brace. Re-asserts the default on every run. **Opt-in**: `--all` skips it. Needs no sudo. **Full detail: [`brwsr/README.md`](brwsr/README.md).** | `~/.local/lib/brwsr/`, `~/.local/bin/brwsr`, `~/.local/share/applications/brwsr.desktop` and its icon (all through the release's installer), `~/.config/mimeapps.list`, a `: brwsr` fenced block in `~/.config/omarchy/extensions/omarchy-menu.jsonc`, `$STATE/previous-browser` |
 | 7k | The Midi Fighter Twister's top-left push cycles its own LED colour, on-device: a custom build of DJ TechTools' open-source firmware with two new switch actions (*colour cycle*, 9: next of twelve palette colours per press, kept in EEPROM; *colour toggle*, 10, by its first name: a press plays a two-second animation on the encoder, every third press a colour shift across all sixteen LEDs) and a per-encoder *colour from rotation* flag (a free EEPROM bit, SysEx tag 25). Bank 4 runs rotation plus toggle on all sixteen encoders, set over SysEx. The step itself only checks the firmware date and sets the actions and the flags; `twister.sh build` and `twister.sh flash` (sudo, DFU bootloader) put the build on, backing every setting up first and replaying it after, since the 2026 firmware factory-resets an older EEPROM layout once. **Opt-in**: `--all` skips it. **Full detail: [`twister/README.md`](twister/README.md).** | the Twister's flash and EEPROM; `~/.cache/cllpse-macos/twister/` (source + build); `$STATE/twister-config-<stamp>.txt` (backups) |
 | 8 | Apply the theme — refreshes whichever cllpse-macos theme is already active, else sets dark | `omarchy theme set …` |
@@ -401,8 +395,8 @@ leader `--` in Lua, `//` in JSONC, `#` in shell — Ghostty config takes `#`;
 the one JSONC block, `: brwsr` in the Omarchy menu's extension file, sits just
 inside the object's opening brace, see [`brwsr/README.md`](brwsr/README.md) §3), optionally suffixed
 `: <name>` for a second/third/fourth block in the same file (`bindings.lua` carries
-six: the plain one plus `: keybinds` / `: macos-shortcuts` /
-`: window-management-mod` / `: supermenu` / `: flea`);
+five: the plain one plus `: keybinds` / `: macos-shortcuts` /
+`: window-management-mod` / `: supermenu`);
 `revert.sh` deletes all of them, matching the suffix generically. Pre-existing
 `~/.config/bat/config` / `~/.config/lazygit/config.yml` /
 `~/.config/lsd/{config,colors}.yaml` / `~/.config/{Cursor,Code}/User/settings.json` /
@@ -458,7 +452,7 @@ root, the GTK `text-scaling-factor` and the terminal point size together.
 
 | App | Base size | Times |
 |---|---|---|
-| Omarchy shell, bar, switcher, supermenu, Flea | `base-size` = text size | — |
+| Omarchy shell, bar, switcher, supermenu | `base-size` = text size | — |
 | GTK apps (Files, Evince, file dialogs…) | `font-name` 9pt = 12px | GTK factor |
 | Chromium address bar / tab titles (and its web apps) | 14 DIP / `font-name` → 12 DIP | 23/17, pinned under the factor: 18.9 / 16.2 px |
 | Google Chrome tab titles | `font-name` → 12 DIP | GTK factor (its own flags file, not ours) |
@@ -582,7 +576,7 @@ It is **not** a complete machine build. On a clean install these are the gaps:
 | **Tailscale has to be logged in already, and step 7i cannot verify itself.** The step skips unless `.BackendState` reads `Running`, so a clean install reaches it before `omarchy-install-service-tailscale` has ever run and it does nothing. Even when it succeeds it can only confirm the pref and the tailnet policy: a node cannot Tailscale-SSH to itself, so the connection is untestable from the machine it was just enabled on | Silently skipped until Tailscale is up; afterwards, working-but-unproven until a second node tries it |
 | **Some settings need a relogin** — the `environment.d` drop-in (Figma → Wayland) and `OMARCHY_MENU_FONT` are read at session start | State immediately after `apply.sh` is not the final state |
 | **`sync_fenced` creates the target if absent.** If `~/.config/ghostty/config` does not exist, the file it writes contains only our block — losing Omarchy's `config-file` line that pulls in theme colours | Terminal colours silently unthemed |
-| **Plugin-owned regions are won on file position, not ownership.** A settings plugin writing its own block into `looknfeel.lua`/`input.lua` beats ours if it lands later — and its block outlives the plugin, since uninstalling leaves it behind. OmaSettings is the sharpest case: it writes a whole separate `~/.config/hypr/omasettings.lua` and appends `require("hypr.omasettings")` to the *end* of `hyprland.lua`, i.e. after every user file, so while that file exists it wins every key it sets. Folding one of its values into this repo means deleting the line there too, not just adding it here. The keyboard layout sits after `default.hypr.toggles` for the same reason. `flea --default` has the same shape: run by hand, or through Flea's Settings ▸ About switch, it appends its keys block after ours and takes Cmd+Shift+F until the next `apply.sh flea` removes it (step 7j) | Look/mouse/keyboard settings can be silently overridden by a leftover block |
+| **Plugin-owned regions are won on file position, not ownership.** A settings plugin writing its own block into `looknfeel.lua`/`input.lua` beats ours if it lands later — and its block outlives the plugin, since uninstalling leaves it behind. OmaSettings is the sharpest case: it writes a whole separate `~/.config/hypr/omasettings.lua` and appends `require("hypr.omasettings")` to the *end* of `hyprland.lua`, i.e. after every user file, so while that file exists it wins every key it sets. Folding one of its values into this repo means deleting the line there too, not just adding it here. The keyboard layout sits after `default.hypr.toggles` for the same reason. | Look/mouse/keyboard settings can be silently overridden by a leftover block |
 | **Figma updates are a command you run, `figma/figma.sh`.** There is no self-updater. It used to be one manual step — extract the new AppImage over `~/Applications/figma-desktop/`, then re-run this script — and `figma.sh` now does both: it swaps the extracted directory in, reapplies the Electron argv cap and the UI scale and finishes with `apply.sh --all` to restore the launcher entry. Those two patches are the only things this repo writes inside the app directory, so a hand extraction loses them; `figma/figma.sh --no-apply` puts them back (see the follow-ups below and `figma/README.md`) | `figma/figma.sh` — no hand-editing |
 | **`revert.sh`'s restore paths are unit-tested but never run end-to-end** | Unverified on a real machine |
 
@@ -697,7 +691,7 @@ hypr/keybind-scan.lua         sandboxes hyprland.lua to enumerate every live bin
 hypr/keybind-allowlist.conf   seeded once from that scan, then user-owned -- delete a line to unbind it
 hypr/keybind-unbinds.lua      generated every apply from the allowlist (gitignored)
 hypr/keybind-current.conf     generated every apply, the raw scan before allowlist diffing (gitignored)
-hypr/macos-shortcuts.lua      word/line nav, close tab / window / whole app, undo/redo/save as Cmd-style chords
+hypr/macos-shortcuts.lua      word/line nav, close tab / window / whole app, undo/redo/save as Cmd-style chords, Cmd+Option+Space -> Files
 hypr/window-management-mod.lua  window nav/arrangement moved SUPER -> CTRL+ALT (Preonic firmware workaround)
 hypr/input-tuning.lua         mouse sensitivity/accel + follow_mouse = 2 (scroll-under-cursor, click-to-focus) + wheel scroll_factor 1.5, trackpad 0.35
 hypr/looknfeel-decoration.lua rounding 18 / rounding_power 2.05 (a hair off a plain arc) / border_part_of_window false (border outside the window; true until 2026-10-30) / blur 3/5, vibrancy 0.50 / border_size 3 (Omarchy's 2 until 2026-10-16) / gaps 12,24 / groupbar off / window opacity 1.0 0.875 (focused fully opaque, was 0.99 -- that 1% was ~60% of the blur cost; Figma opaque unfocused too, and any window showing a playing video: video-playing tag from the idle-inhibit flag (the Claude app excluded: it inhibits with no video), timer only while one is tagged) / 4x animations on whole 165Hz frames, floor 10 frames/60.6ms (was 7 frames/58ms at 120Hz, 3.5x on 0.6, 3x on 1), focus fade (fadeSwitch) on at 60.6ms/default / layer_rule blur on shell surfaces
@@ -721,8 +715,6 @@ keyd/default.conf             identity config pinned to the Preonic, plus the in
 keyd/keyd.service.d/restart.conf  Restart=on-failure + a 5-in-60 start limit for keyd, which ships with no restart policy and segfaults (installed to /etc/systemd/system with sudo)
 keyd/cllpse-figma-keyd        toggles that layer in the running daemon on Figma focus; diagnoses its own failures, since it is only ever reached through exec_raw
 figma/figma.sh                installs/updates the AppImage repack, and is the ONLY thing here that writes inside the app directory: on every run it reapplies the Electron argv cap (electron/electron#52020) that keeps figma:// login working under FIGMA_USE_WAYLAND=1, and removes the UI scale pin earlier runs added (1 / display.conf's monitor scale, 2026-10-12 to 16), so Figma follows the GTK text factor -- see the follow-ups section and figma/README.md
-flea/flea.sh                  Flea as the file manager for folders, Show in folder (a user D-Bus registration byte-identical to flea's own) and file dialogs (`flea --picker`), minus the keys block `flea --default` writes
-flea/flea-bindings.lua        SUPER+ALT+SPACE -> Flea, macOS's Cmd+Option+Space; synced after the keybinds block so the allowlist's unbind cannot reach it
 brwsr/brwsr.sh                installs/updates brwsr from its latest release (sum checked, its own install.sh; never over a running brwsr or a newer build), makes it the default browser as omarchy-default-browser would, and fences its menu row into the user's menu extension
 brwsr/omarchy-menu.jsonc      the Setup > Defaults > Browser row: sets brwsr through xdg-settings, checked while it is the default, shown while it is installed
 tailscale/tailscale.sh        turns Tailscale SSH on, once, recording what the machine had first; verifies the pref read back and the tailnet policy, and states plainly that it cannot test the connection (a node cannot Tailscale-SSH to itself)

@@ -28,11 +28,12 @@
 # Every per-folder script is also runnable on its own. They source lib.sh for
 # say/skip/backup/sync_fenced/record_prior, STATE and MARK.
 #
-# keyd, ryzenadj, tailscale and flea are the four packages this depends on and
-# it installs NONE of them -- each step configures its tool if present and says
-# so if it is not. keyd's and ryzenadj's steps need sudo; tailscale's is
+# keyd, ryzenadj and tailscale are the three packages this depends on and it
+# installs NONE of them -- each step configures its tool if present and says so
+# if it is not. keyd's and ryzenadj's steps need sudo; tailscale's is
 # passwordless, since Omarchy's own installer already grants this user
-# Tailscale's operator bit, and flea's writes nothing outside $HOME.
+# Tailscale's operator bit. (Flea was a fourth until 2026-12-09, when Omarchy
+# 4.6's own file manager, Files, replaced it and its step was retired.)
 #
 # What each step does, and where to read about it:
 #
@@ -63,7 +64,6 @@
 #   7f2. post-update repair hook                                       hooks/
 #   7h.  Omarchy shell.json: switcher, bar, disabled plugins, dock off omarchy/
 #   7i.  Tailscale SSH -- no sshd, no open port                      tailscale/
-#   7j.  Flea: folders, Show in folder, file dialogs, SUPER+ALT+SPACE  flea/
 #   7j2. brwsr: installed or updated from its release, the default
 #        browser, its row in the Omarchy menu (network), opt-in       brwsr/
 #   7k.  Midi Fighter Twister: custom firmware, top-left push cycles
@@ -455,8 +455,7 @@ _followups() {
 #
 # Out: anything not about appearance -- keyboard layout (xkb), `git` (the pager,
 # not a palette), session env, the launcher entries, the repair hook, input
-# remapping (keyd), which file manager the desktop asks for (flea), the
-# Twister's firmware (twister), where
+# remapping (keyd), the Twister's firmware (twister), where
 # TorrentTUI saves (torrenttui; its config pins the ANSI theme too, but
 # the download folder is the point), and
 # everything needing sudo or the network. Also out, and
@@ -521,7 +520,6 @@ STEPS=(
   "hooks||Post-update repair hook|run:hooks|"
   "omarchy||Omarchy shell.json, dock off|run:omarchy|symlinks"
   "tailscale||Tailscale SSH — no sshd, no open port|run:tailscale|"
-  "flea||Flea: default file manager + file dialogs, SUPER+ALT+SPACE|run:flea|hypr"
   "brwsr|optin|brwsr: install or update, make it the default browser, its Omarchy menu row (network)|run:brwsr|"
   "twister|optin|Midi Fighter Twister: top-left push cycles its LED colour (custom firmware)|run:twister|"
   "theme||Apply the theme|fn:step_theme|symlinks,state"
@@ -717,13 +715,12 @@ esac
 # that is not there. `theme` asks Omarchy to set a theme `symlinks` puts in
 # place. `omarchy` enables a plugin id whose directory is that same symlink.
 # `keyd` defines the figma:C and figma_ctrl:C layers that hypr's
-# macos-shortcuts.lua actually binds. `flea` binds SUPER+ALT+SPACE in a block
-# that only survives if it lands after the `keybinds` block `hypr` writes.
-# `figma` installs the app whose launcher entry `applications` corrects, which
-# is why figma.sh normally calls apply.sh itself. `monospace` and `theme` also
-# need `state`: they change the font and the theme revert.sh puts back, and the
-# checklist, --look and --all all record those first, but `apply.sh theme` on
-# its own did not until 2026-11-12, so revert had nothing to put back.
+# macos-shortcuts.lua actually binds. `figma` installs the app whose launcher
+# entry `applications` corrects, which is why figma.sh normally calls apply.sh
+# itself. `monospace` and `theme` also need `state`: they change the font and
+# the theme revert.sh puts back, and the checklist, --look and --all all record
+# those first, but `apply.sh theme` on its own did not until 2026-11-12, so
+# revert had nothing to put back.
 #
 # Rather than refuse a selection, pull the missing ones in and say so. The loop
 # repeats because a prerequisite can have its own.
@@ -770,17 +767,17 @@ _dedupe() {
 # added.
 #
 # Only a run that includes a step writing something Hyprland reads needs it:
-# the hypr config blocks (hypr), Flea's binds (flea), the monitor scale
-# (display), the keyboard layout file (xkb), keyd's restart the focus handler
-# has to be re-seeded against (keyd), and the theme's own hyprland.lua (theme).
+# the hypr config blocks (hypr), the monitor scale (display), the keyboard
+# layout file (xkb), keyd's restart the focus handler has to be re-seeded
+# against (keyd), and the theme's own hyprland.lua (theme).
 # Until 2026-11-13 this was the other way round, a list of the two steps that
 # needed NO reload (bar and tailscale), so every other single step reloaded:
 # `apply.sh ryzen`, `dsc`, `pi`, `chromium-policy` and the rest rebuilt the
 # whole Lua state for nothing, and each reload wiped any live `hyprctl eval`
 # preview. Listed by id rather than inferred, so adding one is a deliberate act.
 # The needs are expanded after this, but every step that needs one of these
-# (flea and keyd need hypr) is on the list itself.
-HYPR_RELOAD=(hypr flea display xkb keyd theme)
+# (keyd needs hypr) is on the list itself.
+HYPR_RELOAD=(hypr display xkb keyd theme)
 _touches_hypr() {
   local x y
   for x in "${SELECTED[@]}"; do

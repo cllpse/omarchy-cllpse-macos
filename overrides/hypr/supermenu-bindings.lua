@@ -20,8 +20,8 @@
 -- and every script that uses it as a picker prompt still open it. It has no
 -- other chord here, and needs none: every entry it holds is in the supermenu.
 -- (On 4.5 Omarchy's SUPER + ALT + SPACE opens the dock's Apps, not the menu;
--- keybind-allowlist.conf prunes it, and the chord is Flea's here,
--- flea/flea-bindings.lua.)
+-- keybind-allowlist.conf prunes it, and the chord opens Files here,
+-- macos-shortcuts.lua.)
 -- If the shell is not running the dispatch is a no-op, which is the same
 -- outcome the old IPC toggle had.
 --
