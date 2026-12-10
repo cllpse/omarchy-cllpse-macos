@@ -263,7 +263,20 @@ is dropped (measured both ways round -- see the snippet's own header). Our
 block is appended, so it is always the last one, which means it has to
 restate whatever Omarchy's stock line asks for. Nothing keeps the two in
 step automatically, so compare them and say so rather than silently turning
-an Omarchy feature off on the next update.
+an Omarchy feature off on the next update. The check runs only with the step:
+Omarchy 4.6 (2026-12-07) added `AcceleratedVideoDecodeLinuxGL`,
+`AcceleratedVideoDecodeLinuxZeroCopyGL` and `AcceleratedVideoEncoder`, and
+until they were restated here on 2026-12-10 Chromium decoded video on the CPU,
+since the step had not run since the update. Run `apply.sh chromium-user`
+after an Omarchy bump.
+
+A flags change reaches Chromium only through a new browser process, and since
+4.6 closing every window no longer ends it: `omarchy-browser-prewarm.service`
+starts the default browser at login with no window and
+`--keep-alive-for-test`, so it stays. `omarchy-restart-browser` restarts it
+(and refuses while a window is open). With brwsr the default it starts nothing
+(the prewarm takes only Chromium, Chrome, Brave and Edge); `brwsr/README.md`
+(2) says how that step stops a Chromium left over from before the switch.
 
 --disable-features is the same switch machinery and is checked the same
 way: Omarchy ships no such line today, but if it ever adds one, ours would
@@ -514,8 +527,9 @@ nearest the GTK text factor, with `enable-pixel-canvas-recording`, so menu separ
 one pixel row tall at monitor scale 1 with fractional scaling on; a default
 page zoom of 150 / that scale, 110.87%, so pages are at 1.5 device px per CSS
 px, a 3:2 ratio that resamples evenly (§4); `--enable-features=…,OverlayScrollbar` for the
-thin auto-hiding scrollbar (restating Omarchy's own feature, because a
-repeated `--enable-features` is last-wins rather than merged);
+thin auto-hiding scrollbar (restating Omarchy's own features, the touchpad
+back-swipe and hardware video decode and encode, because a repeated
+`--enable-features` is last-wins rather than merged);
 `--disable-features=MediaSessionService`, the only lever that removes the
 global-media-controls button beside the profile avatar — at the cost of
 Chromium's MPRIS export (media keys, now-playing widgets); and a neutral

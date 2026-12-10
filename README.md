@@ -363,7 +363,8 @@ same name (`omarchy-cllpse-theme-dark` / `-light`).
 - **Four more Chromium settings, same step.** The flags file carries
   `--enable-features=…,OverlayScrollbar` — the thin, auto-hiding scrollbar
   macOS has, where Chromium otherwise draws a permanent gutter. It restates
-  Omarchy's own feature deliberately: a repeated `--enable-features` is
+  Omarchy's own features deliberately (the touchpad back-swipe and, since 4.6,
+  hardware video decode and encode): a repeated `--enable-features` is
   last-wins rather than merged, and our block is always last. It also carries
   `--disable-features=MediaSessionService`, which is the only way to be rid of
   the global-media-controls button — the music-note icon beside the profile

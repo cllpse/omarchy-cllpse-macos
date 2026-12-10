@@ -592,6 +592,10 @@ if [[ -s $STATE/previous-browser ]]; then
   if [[ "$(omarchy-cmd-default-browser 2>/dev/null)" == brwsr.desktop ]]; then
     if env -u BROWSER XDG_CURRENT_DESKTOP= xdg-settings set default-web-browser "$prev_browser"; then
       say "default browser -> $prev_browser (restored)"
+      # Omarchy 4.6 starts the default browser hidden at login; start it now
+      # for the restored one, as the next login would (a no-op for a browser
+      # it does not prewarm). brwsr/README.md (2).
+      systemctl --user start omarchy-browser-prewarm.service 2>/dev/null || true
     else
       say "could not set the default browser back to $prev_browser — pick one in Setup > Defaults > Browser"
     fi

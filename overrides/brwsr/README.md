@@ -72,6 +72,19 @@ replaced the next time it runs, which is the reason it is opt-in.
 The browser it found the first time is kept in `$STATE/previous-browser` for
 `revert.sh`. Nothing is recorded when brwsr already was the default.
 
+Since Omarchy 4.6, `omarchy-browser-prewarm.service` starts the default
+browser at login with no window and `--keep-alive-for-test`, so it opens
+instantly and outlives its last window. It takes only Chromium, Chrome, Brave
+and Edge, so with brwsr the default it starts nothing. Nothing stops it when
+the default changes, Omarchy's own `omarchy default browser` included: the
+Chromium it started at the 2026-12-07 login ran hidden until 2026-12-10, ten
+processes and ~1.3 GiB, two days after brwsr took over. So while brwsr is the
+default and the service is still active, the step runs
+`omarchy-restart-browser --quiet`, which ends every browser process and
+restarts the service, which then exits. It leaves the browser alone while it
+has a window open (Omarchy's `omarchy-runs-browser` decides), and says so.
+brwsr's own processes are named `brwsr`, so the restart does not reach them.
+
 ## 3. The menu row
 
 Omarchy's **Setup ▸ Defaults ▸ Browser** lists its browsers from
@@ -104,7 +117,8 @@ keeps the last of a repeated key.
 ## 4. What `revert.sh` does, and removing brwsr
 
 `revert.sh` removes the fence from the menu file and, while brwsr is still
-the default, sets the browser recorded in (2) back the same way. brwsr stays
+the default, sets the browser recorded in (2) back the same way and starts
+Omarchy's prewarm for it, as the next login would. brwsr stays
 installed, as Figma Desktop does. To remove it, delete what the release's
 `install.sh` put in place (its `--uninstall` does the same):
 
@@ -122,5 +136,6 @@ either way.
 ```
 cat ~/.local/lib/brwsr/VERSION
 omarchy-cmd-default-browser                                    # brwsr.desktop
+systemctl --user is-active omarchy-browser-prewarm.service     # inactive
 grep -n 'cllpse-macos overrides: brwsr' ~/.config/omarchy/extensions/omarchy-menu.jsonc
 ```

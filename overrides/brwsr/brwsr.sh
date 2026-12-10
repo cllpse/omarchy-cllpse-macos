@@ -93,6 +93,20 @@ else
     skip "Omarchy still reads '${now:-nothing}' as the default — check ~/.config/mimeapps.list"
 fi
 
+# The hidden browser Omarchy kept for the old default (README.md (2)). With
+# brwsr the default the service starts nothing, so one still active is left
+# over: restarted, it ends that browser and exits. Not under an open window.
+if [[ $(omarchy-cmd-default-browser 2>/dev/null) == "$DESKTOP" ]] &&
+   systemctl --user -q is-active omarchy-browser-prewarm.service 2>/dev/null; then
+  if omarchy-runs-browser; then
+    skip "the old default browser still runs hidden for Omarchy's prewarm; close its windows, then: omarchy-restart-browser"
+  elif omarchy-restart-browser --quiet; then
+    say "stopped the hidden browser Omarchy's prewarm kept for the old default"
+  else
+    skip "the hidden browser did not quit within 10 s — try: omarchy-restart-browser"
+  fi
+fi
+
 # ── See README.md (3): the menu row ─────────────────────────────────────────
 open="// >>> $MARK: brwsr >>>" close="// <<< $MARK: brwsr <<<"
 mkdir -p "$(dirname "$MENU")"
