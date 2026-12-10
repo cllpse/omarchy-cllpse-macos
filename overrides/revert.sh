@@ -516,6 +516,10 @@ if [[ -f $HERE/display/display-lib.sh ]]; then
   # shellcheck source=overrides/display/display-lib.sh
   source "$HERE/display/display-lib.sh"
 
+  # monitor-panel = off, a fenced block in monitors.lua: the display panel's
+  # saved choices count again from the next reload.
+  strip_fenced "${DISPLAY_MONITORS:-$HOME/.config/hypr/monitors.lua}"
+
   if [[ -s $STATE/previous-text-size ]]; then
     prev="$(<"$STATE/previous-text-size")"
     say "restoring text size: $prev"

@@ -61,6 +61,16 @@ write_gdk_scale() { # $1 value
   rm -f "$tmp"
 }
 
+# "off" when monitors.lua sets omarchy_monitor_panel_settings = false, which
+# makes Omarchy 4.6's monitor-settings.lua ignore the display panel's saved
+# choices; empty when it does not.
+read_monitor_panel() {
+  [[ -f $DISPLAY_MONITORS ]] || return 0
+  grep -qE '^[[:space:]]*omarchy_monitor_panel_settings[[:space:]]*=[[:space:]]*false' "$DISPLAY_MONITORS" &&
+    echo off
+  return 0
+}
+
 # The display panel's saved choices (Omarchy 4.6), one line per monitor, when
 # they apply: they load after monitors.lua and win its scale and mode, and once
 # one has a scale GDK_SCALE follows the lowest monitor scale, rounded.
@@ -69,9 +79,7 @@ write_gdk_scale() { # $1 value
 panel_saved_monitors() {
   local f="${XDG_STATE_HOME:-$HOME/.local/state}/omarchy/monitors/settings"
   [[ -s $f ]] || return 0
-  [[ -f $DISPLAY_MONITORS ]] &&
-    grep -qE '^[[:space:]]*omarchy_monitor_panel_settings[[:space:]]*=[[:space:]]*false' "$DISPLAY_MONITORS" &&
-    return 0
+  [[ $(read_monitor_panel) == off ]] && return 0
   awk -F'\t' 'NF >= 4 { print $NF }' "$f"
 }
 

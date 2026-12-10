@@ -16,6 +16,7 @@ if [[ -f "$HERE/display/display.conf" ]]; then
   want_text="$(conf_get text-size "$HERE/display/display.conf")"
   want_mon="$(conf_get monitor-scale "$HERE/display/display.conf")"
   want_gdk="$(conf_get gdk-scale "$HERE/display/display.conf")"
+  want_panel="$(conf_get monitor-panel "$HERE/display/display.conf")"
 
   # Record the machine's own values once, so revert.sh can put them back.
   record_prior "$STATE/previous-text-size"     "$(read_text_size)"                  "$want_text"
@@ -52,6 +53,26 @@ if [[ -f "$HERE/display/display.conf" ]]; then
       skip "could not write GDK_SCALE into ~/.config/hypr/monitors.lua — left alone"
     fi
   fi
+
+  # The display panel's saved choices off, so monitors.lua stays in charge of
+  # the TV's 4K165 modeline, which the panel does not offer, and of GDK_SCALE
+  # (README.md). A fenced global: monitor-settings.lua reads _G after this file
+  # has loaded, so where it sits in monitors.lua does not matter.
+  case $want_panel in
+    off)
+      _snip=$(mktemp)
+      printf '%s\n' \
+        "-- The display panel's saved choices are ignored: this file alone sets every" \
+        "-- monitor, GDK_SCALE included. A change made in the panel lasts until the" \
+        "-- next Hyprland reload. From omarchy-cllpse-macos's overrides/display/" \
+        "-- display.conf (monitor-panel = off); revert.sh removes it." \
+        "omarchy_monitor_panel_settings = false" >"$_snip"
+      sync_fenced "$DISPLAY_MONITORS" "$_snip" display
+      rm -f "$_snip"
+      ;;
+    "") ;;
+    *) skip "monitor-panel = $want_panel in display.conf: only \"off\" or empty — left alone" ;;
+  esac
 
   # Neither value holds against a choice saved in the display panel (README.md).
   while IFS= read -r _mon; do

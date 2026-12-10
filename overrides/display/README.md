@@ -1,6 +1,6 @@
 # Display scaling + text size
 
-Three machine-level values — text size, monitor scale, GDK scale — captured from a live machine and restored on every apply.
+Four machine-level values — text size, monitor scale, GDK scale, and whether Omarchy's display panel may override them — captured from a live machine and restored on every apply.
 
 Restore overrides/display/display.conf (written by ./overrides/display/save-display.sh).
 key left empty is skipped, and a missing file skips the step entirely.
@@ -17,7 +17,7 @@ apply.sh pull you back.
 | [`display.sh`](display.sh) | the apply step (was `apply.sh` step 7b): restores the saved values |
 | [`save-display.sh`](save-display.sh) | capture the live machine's values into `display.conf` |
 | [`display-lib.sh`](display-lib.sh) | shared readers/writers for scale + text size — **sourced, never run** |
-| [`display.conf`](display.conf) | the saved values: `text-size`, `monitor-scale`, `gdk-scale` |
+| [`display.conf`](display.conf) | the saved values: `text-size`, `monitor-scale`, `gdk-scale`, `monitor-panel` |
 
 ```bash
 ./overrides/display/save-display.sh   # capture this machine's values
@@ -55,17 +55,25 @@ someone else's sizing.
   `monitors.lua`, which loads after it, replaces it (the template carries one
   commented out). `read_gdk_scale` returns that line's value, or Omarchy's;
   the step writes a line only to change it, so at the 2 here it writes none.
-- Both lose to 4.6's display panel. A choice saved there
+- Both would lose to 4.6's display panel. A choice saved there
   (`~/.local/state/omarchy/monitors/settings`, per physical monitor) loads after
-  `monitors.lua` and wins its scale and mode, which here would replace the TV's
-  4K165 modeline with a panel mode. Once a saved choice has a scale, `GDK_SCALE`
-  follows the lowest monitor scale, rounded, which is 1 at scale 1. None is
-  saved on this machine, and the step warns when one is.
-  `omarchy_monitor_panel_settings = false` in `monitors.lua` leaves that file
-  in charge of everything, `GDK_SCALE` included; the panel's changes then last
-  only until the next reload. It is not set here.
+  `monitors.lua` and wins its scale and mode. The panel offers only the modes
+  the TV reports, which stop at 4K120, so a mode saved there replaces the
+  4K165 modeline for good; and once a saved choice has a scale, `GDK_SCALE`
+  follows the lowest monitor scale, rounded, which is 1 at scale 1.
+- `monitor-panel = off` (since 2026-12-10) switches those saved choices off:
+  the step fences `omarchy_monitor_panel_settings = false` into `monitors.lua`
+  as a `: display` block, the global `default/hypr/monitor-settings.lua`
+  checks, so that file alone sets every monitor, `GDK_SCALE` included. The
+  panel still applies a change live, and it lasts until the next Hyprland
+  reload (every `apply.sh` hypr step, theme set and config edit), so try a
+  mode or scale there and write the one to keep into `monitors.lua` or this
+  `display.conf`. `revert.sh` strips the block. Empty leaves the panel in
+  charge, and the step then warns about each monitor it has a saved choice
+  for. `save-display.sh` writes `off` when the line is in `monitors.lua`.
 
-Probe: `ls ~/.local/state/omarchy/monitors/` lists no `settings`, and
+Probe: `hyprctl eval 'error(tostring(_G.omarchy_monitor_panel_settings))'`
+ends `false`, and
 `tr '\0' '\n' < /proc/$(pgrep -xo quickshell)/environ | grep GDK_SCALE` prints 2.
 
 Script: [`display.sh`](display.sh) — runnable on its own; [`../apply.sh`](../apply.sh) owns the order.

@@ -103,6 +103,10 @@ Or edit the file. `gdk-scale` is the one to get right — `1` for standard DPI,
 wrong, not merely unfamiliar. The shipped file has `2` on a standard-DPI TV
 since 2026-10-16, the author's choice of Omarchy's default: it reaches only X11
 apps under XWayland, which it draws at twice the size at monitor scale 1.
+`monitor-panel = off` makes `~/.config/hypr/monitors.lua` the only say over
+every monitor: a choice saved in Omarchy's display panel is ignored, and a
+change made there lasts until the next Hyprland reload. Empty the key to keep
+the panel's choices.
 
 **4. The keyboard layout is replaced — edit it out if it isn't yours.** Step 5c
 installs `overrides/xkb/symbols/us-danish-letters` into `~/.config/xkb/symbols/`,

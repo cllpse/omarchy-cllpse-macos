@@ -23,6 +23,7 @@ say() { printf '\033[34m▸\033[0m %s\n' "$*"; }
 monitor_scale="$(read_scale omarchy_monitor_scale)"
 gdk_scale="$(read_gdk_scale)"
 text_size="$(read_text_size)"
+monitor_panel="$(read_monitor_panel)"   # "off", or empty: the panel in charge
 
 [[ -n $monitor_scale ]] || monitor_scale='"auto"'   # the stock default
 [[ -n $gdk_scale ]]     || gdk_scale=2              # the stock default
@@ -44,12 +45,18 @@ cat >"$CONF" <<EOF
 #   gdk-scale      integer GDK_SCALE for XWayland/GTK apps; Omarchy's own
 #                  is 2, and a line in monitors.lua is written only to
 #                  change it.
+#   monitor-panel  "off": monitors.lua alone sets every monitor, and the
+#                  choices saved in Omarchy 4.6's display panel are ignored
+#                  (omarchy_monitor_panel_settings = false, in a fenced
+#                  block); a change made in the panel then lasts until the
+#                  next Hyprland reload. Empty leaves the panel in charge.
 
 text-size = $text_size
 monitor-scale = $monitor_scale
 gdk-scale = $gdk_scale
+monitor-panel = $monitor_panel
 EOF
 
 say "saved -> overrides/display/display.conf"
-printf '    text-size     %s\n    monitor-scale %s\n    gdk-scale     %s\n' \
-  "$text_size" "$monitor_scale" "$gdk_scale"
+printf '    text-size     %s\n    monitor-scale %s\n    gdk-scale     %s\n    monitor-panel %s\n' \
+  "$text_size" "$monitor_scale" "$gdk_scale" "${monitor_panel:-(panel in charge)}"
