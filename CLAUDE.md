@@ -126,9 +126,9 @@ idle-inhibit flag; Hyprland has no event for that flag. Probe:
 
 GTK 4.24 attaches an `ext-background-effect-v1` object to every surface and
 sends an empty blur region unless a widget has `backdrop-filter: blur()`.
-Hyprland 0.56 obeys that object ahead of `decoration:blur` and every window
-rule, so an empty region means no blur. Changing the blur settings does
-nothing. Chromium and Electron don't use the protocol. `hyprland-env.lua` sets
+Hyprland 0.56 and 0.57.2 (`CWindow::shouldBlur`, re-read 2026-12-10) obey
+that object ahead of `decoration:blur` and every window rule, so an empty
+region means no blur. Changing the blur settings does nothing. Chromium and Electron don't use the protocol. `hyprland-env.lua` sets
 `GDK_WAYLAND_DISABLE=ext_background_effect_manager_v1` so GTK never binds it.
 It is read when a process starts, so a running Ghostty keeps blur off until its
 last window closes. Re-check Hyprland's `shouldBlur` on a bump: if it falls back
