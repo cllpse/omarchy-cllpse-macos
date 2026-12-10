@@ -27,6 +27,54 @@ write_scale() { # $1 variable-name  $2 value
   rm -f "$tmp"
 }
 
+# GDK_SCALE. Until Omarchy 4.6 it was a `local omarchy_gdk_scale` like the
+# monitor scale above; 4.6 rewrote monitors.lua without it (2026-12-07), and
+# GDK_SCALE is now Omarchy's hl.env in default/hypr/monitors.lua (2) unless
+# monitors.lua, which loads after it, sets its own: the line its template
+# carries commented out. A scale saved in the display panel replaces both
+# (README.md). Empty when neither file names one.
+read_gdk_scale() {
+  local f v
+  for f in "$DISPLAY_MONITORS" "${OMARCHY_PATH:-/usr/share/omarchy}/default/hypr/monitors.lua"; do
+    [[ -f $f ]] || continue
+    v=$(sed -n 's/^[[:space:]]*hl\.env([[:space:]]*"GDK_SCALE",[[:space:]]*"\([^"]*\)".*/\1/p' "$f" | tail -1)
+    [[ -n $v ]] && { printf '%s\n' "$v"; return 0; }
+  done
+}
+
+# Set monitors.lua's own GDK_SCALE: its last uncommented hl.env line rewritten
+# in place, or one appended.
+write_gdk_scale() { # $1 value
+  [[ -f $DISPLAY_MONITORS && -n $1 ]] || return 1
+  local tmp n; tmp=$(mktemp)
+  n=$(grep -n '^[[:space:]]*hl\.env([[:space:]]*"GDK_SCALE",' "$DISPLAY_MONITORS" | tail -1 | cut -d: -f1)
+  if [[ -n $n ]]; then
+    sed "${n}s|^\([[:space:]]*hl\.env([[:space:]]*\"GDK_SCALE\",[[:space:]]*\"\)[^\"]*\"|\1$1\"|" \
+      "$DISPLAY_MONITORS" >"$tmp" || { rm -f "$tmp"; return 1; }
+  else
+    { cat "$DISPLAY_MONITORS"
+      printf '\n-- GDK_SCALE, from omarchy-cllpse-macos overrides/display/display.conf.\n'
+      printf 'hl.env("GDK_SCALE", "%s")\n' "$1"; } >"$tmp"
+  fi
+  [[ -s $tmp ]] || { rm -f "$tmp"; return 1; }
+  cat "$tmp" >"$DISPLAY_MONITORS"
+  rm -f "$tmp"
+}
+
+# The display panel's saved choices (Omarchy 4.6), one line per monitor, when
+# they apply: they load after monitors.lua and win its scale and mode, and once
+# one has a scale GDK_SCALE follows the lowest monitor scale, rounded.
+# `omarchy_monitor_panel_settings = false` in monitors.lua turns them off.
+# Prints each saved monitor's identity, the last field.
+panel_saved_monitors() {
+  local f="${XDG_STATE_HOME:-$HOME/.local/state}/omarchy/monitors/settings"
+  [[ -s $f ]] || return 0
+  [[ -f $DISPLAY_MONITORS ]] &&
+    grep -qE '^[[:space:]]*omarchy_monitor_panel_settings[[:space:]]*=[[:space:]]*false' "$DISPLAY_MONITORS" &&
+    return 0
+  awk -F'\t' 'NF >= 4 { print $NF }' "$f"
+}
+
 # [font] base-size from the machine shell.toml; empty = Omarchy's default.
 read_text_size() {
   [[ -f $DISPLAY_SHELL_TOML ]] || return 0

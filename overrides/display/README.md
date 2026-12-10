@@ -42,4 +42,30 @@ monitor scale 1. Re-run `save-display.sh` on your
 own machine before the first apply, or `apply.sh` will confidently assert
 someone else's sizing.
 
+## Where each value lands, and Omarchy 4.6's display panel
+
+- `monitor-scale` is `local omarchy_monitor_scale` in `~/.config/hypr/monitors.lua`,
+  which the `hl.monitor()` lines there name. Omarchy 4.6 rewrote that file
+  (2026-12-07) and kept the variable from the old one; a fresh 4.6 file has
+  none, and the step then says so and leaves it alone.
+- `gdk-scale` was `local omarchy_gdk_scale` beside it, which the 4.6 rewrite
+  dropped: from then until 2026-12-10 every run printed "not found — left
+  alone". `GDK_SCALE` is now Omarchy's `hl.env` in
+  `default/hypr/monitors.lua` (2), and a `hl.env("GDK_SCALE", "<n>")` line in
+  `monitors.lua`, which loads after it, replaces it (the template carries one
+  commented out). `read_gdk_scale` returns that line's value, or Omarchy's;
+  the step writes a line only to change it, so at the 2 here it writes none.
+- Both lose to 4.6's display panel. A choice saved there
+  (`~/.local/state/omarchy/monitors/settings`, per physical monitor) loads after
+  `monitors.lua` and wins its scale and mode, which here would replace the TV's
+  4K165 modeline with a panel mode. Once a saved choice has a scale, `GDK_SCALE`
+  follows the lowest monitor scale, rounded, which is 1 at scale 1. None is
+  saved on this machine, and the step warns when one is.
+  `omarchy_monitor_panel_settings = false` in `monitors.lua` leaves that file
+  in charge of everything, `GDK_SCALE` included; the panel's changes then last
+  only until the next reload. It is not set here.
+
+Probe: `ls ~/.local/state/omarchy/monitors/` lists no `settings`, and
+`tr '\0' '\n' < /proc/$(pgrep -xo quickshell)/environ | grep GDK_SCALE` prints 2.
+
 Script: [`display.sh`](display.sh) — runnable on its own; [`../apply.sh`](../apply.sh) owns the order.

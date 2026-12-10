@@ -3,12 +3,12 @@
 # which apply.sh restores. Run this after tuning either by hand (or through
 # `omarchy display text size`) to make the change the new saved state.
 #
-# Only the two scale VARIABLES are captured, never monitor topology: output
-# names, modes and positions stay whatever each machine's monitors.lua says.
-# `omarchy_monitor_scale` / `omarchy_gdk_scale` are stock Omarchy variables --
-# they exist in the shipped monitors.lua template -- and the per-monitor
-# hl.monitor() lines reference them, so setting them scales every output
-# without pinning this machine's hardware into the repo.
+# Only the two scales are captured, never monitor topology: output names,
+# modes and positions stay whatever each machine's monitors.lua says.
+# `omarchy_monitor_scale` is a variable the per-monitor hl.monitor() lines
+# reference, so setting it scales every output without pinning this machine's
+# hardware into the repo. GDK_SCALE is the effective hl.env value: monitors.lua's
+# own line, else Omarchy's default (display-lib.sh).
 
 set -euo pipefail
 
@@ -21,7 +21,7 @@ source "$HERE/display-lib.sh"
 say() { printf '\033[34m▸\033[0m %s\n' "$*"; }
 
 monitor_scale="$(read_scale omarchy_monitor_scale)"
-gdk_scale="$(read_scale omarchy_gdk_scale)"
+gdk_scale="$(read_gdk_scale)"
 text_size="$(read_text_size)"
 
 [[ -n $monitor_scale ]] || monitor_scale='"auto"'   # the stock default
@@ -41,7 +41,9 @@ cat >"$CONF" <<EOF
 #                  drives it together with the GTK text-scaling-factor and the
 #                  terminal point size, all anchored to 12px.
 #   monitor-scale  Hyprland output scale -- a number, or "auto".
-#   gdk-scale      integer GDK_SCALE for XWayland/GTK apps.
+#   gdk-scale      integer GDK_SCALE for XWayland/GTK apps; Omarchy's own
+#                  is 2, and a line in monitors.lua is written only to
+#                  change it.
 
 text-size = $text_size
 monitor-scale = $monitor_scale

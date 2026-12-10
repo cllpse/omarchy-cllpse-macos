@@ -523,15 +523,20 @@ if [[ -f $HERE/display/display-lib.sh ]]; then
     rm -f "$STATE/previous-text-size"
   fi
 
-  for v in monitor-scale:omarchy_monitor_scale gdk-scale:omarchy_gdk_scale; do
-    f="$STATE/previous-${v%%:*}"; var="${v#*:}"
-    if [[ -s $f ]]; then
-      prev="$(<"$f")"
-      say "restoring $var: $prev"
-      write_scale "$var" "$prev" || say "  could not write $var — left alone"
-      rm -f "$f"
-    fi
-  done
+  if [[ -s $STATE/previous-monitor-scale ]]; then
+    prev="$(<"$STATE/previous-monitor-scale")"
+    say "restoring omarchy_monitor_scale: $prev"
+    write_scale omarchy_monitor_scale "$prev" || say "  could not write omarchy_monitor_scale — left alone"
+    rm -f "$STATE/previous-monitor-scale"
+  fi
+  # GDK_SCALE as monitors.lua's own hl.env line since Omarchy 4.6
+  # (display-lib.sh); a record from before then names the same value.
+  if [[ -s $STATE/previous-gdk-scale ]]; then
+    prev="$(<"$STATE/previous-gdk-scale")"
+    say "restoring GDK_SCALE: $prev"
+    write_gdk_scale "$prev" || say "  could not write GDK_SCALE — left alone"
+    rm -f "$STATE/previous-gdk-scale"
+  fi
 fi
 
 # Same rule for the theme: restore what was active before, or say so and stop.

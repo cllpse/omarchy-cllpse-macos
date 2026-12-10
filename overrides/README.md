@@ -438,11 +438,15 @@ unclosed open marker.
 ```
 
 `display.conf` holds three keys — `text-size`, `monitor-scale`, `gdk-scale`.
-Only the two **scale variables** in `~/.config/hypr/monitors.lua` are written
-(`omarchy_monitor_scale` / `omarchy_gdk_scale`, both stock Omarchy variables the
-`hl.monitor()` lines reference). Monitor topology — outputs, modes, positions —
+Only the two **scales** in `~/.config/hypr/monitors.lua` are written: the
+`omarchy_monitor_scale` variable the `hl.monitor()` lines reference, and an
+`hl.env("GDK_SCALE", …)` line, written only when Omarchy's own 2 is not the
+value wanted (until Omarchy 4.6 an `omarchy_gdk_scale` variable, which 4.6's
+rewrite of the file dropped). Monitor topology — outputs, modes, positions —
 is never touched, so the same `display.conf` is safe on different hardware even
-though the values themselves are a preference.
+though the values themselves are a preference. A choice saved in 4.6's display
+panel beats both and the step warns about one; see
+[`display/README.md`](display/README.md).
 
 `text-size` goes through `omarchy display text size`, which moves the shell's rem
 root, the GTK `text-scaling-factor` and the terminal point size together.

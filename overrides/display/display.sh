@@ -20,7 +20,7 @@ if [[ -f "$HERE/display/display.conf" ]]; then
   # Record the machine's own values once, so revert.sh can put them back.
   record_prior "$STATE/previous-text-size"     "$(read_text_size)"                  "$want_text"
   record_prior "$STATE/previous-monitor-scale" "$(read_scale omarchy_monitor_scale)" "$want_mon"
-  record_prior "$STATE/previous-gdk-scale"     "$(read_scale omarchy_gdk_scale)"     "$want_gdk"
+  record_prior "$STATE/previous-gdk-scale"     "$(read_gdk_scale)"                   "$want_gdk"
 
   if [[ -n $want_text && "$(read_text_size)" != "$want_text" ]]; then
     say "omarchy display text size $want_text  (shell + GTK factor + terminals)"
@@ -32,15 +32,29 @@ if [[ -f "$HERE/display/display.conf" ]]; then
     skip "text size already $want_text"
   fi
 
-  for pair in "omarchy_monitor_scale:$want_mon" "omarchy_gdk_scale:$want_gdk"; do
-    var="${pair%%:*}"; val="${pair#*:}"
-    [[ -n $val ]] || continue
-    if [[ "$(read_scale "$var")" == "$val" ]]; then
-      skip "$var already $val"
-    elif write_scale "$var" "$val"; then
-      say "$var -> $val  (monitors.lua; takes effect on the next Hyprland reload)"
+  if [[ -n $want_mon ]]; then
+    if [[ "$(read_scale omarchy_monitor_scale)" == "$want_mon" ]]; then
+      skip "omarchy_monitor_scale already $want_mon"
+    elif write_scale omarchy_monitor_scale "$want_mon"; then
+      say "omarchy_monitor_scale -> $want_mon  (monitors.lua; takes effect on the next Hyprland reload)"
     else
-      skip "$var not found in ~/.config/hypr/monitors.lua — left alone"
+      skip "omarchy_monitor_scale not found in ~/.config/hypr/monitors.lua — left alone"
     fi
-  done
+  fi
+
+  # Omarchy's own 2 counts: a line is written only to change it.
+  if [[ -n $want_gdk ]]; then
+    if [[ "$(read_gdk_scale)" == "$want_gdk" ]]; then
+      skip "GDK_SCALE already $want_gdk"
+    elif write_gdk_scale "$want_gdk"; then
+      say "GDK_SCALE -> $want_gdk  (monitors.lua; Hyprland's children after the next reload)"
+    else
+      skip "could not write GDK_SCALE into ~/.config/hypr/monitors.lua — left alone"
+    fi
+  fi
+
+  # Neither value holds against a choice saved in the display panel (README.md).
+  while IFS= read -r _mon; do
+    skip "the display panel has a saved choice for $_mon: it beats monitors.lua's scale and mode, and sets GDK_SCALE to the lowest scale — see display/README.md"
+  done < <(panel_saved_monitors)
 fi
