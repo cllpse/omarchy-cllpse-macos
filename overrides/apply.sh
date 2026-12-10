@@ -332,10 +332,10 @@ _followups() {
   _want bash && lines+=("open a new shell for the fzf colours")
   { _want ghostty || _want monospace || _want hinting; } && lines+=("restart Ghostty / Foot windows for SF Mono + slight hinting")
   _want fontconfig && lines+=("relaunch running GTK / Qt / Chromium / Chrome / Electron apps for the SF autohint")
-  _want theme && lines+=(
-    "light theme:  omarchy theme set omarchy-cllpse-theme-light"
-    "boot splash / login screen (needs sudo, not run by this script):"
-    "    omarchy plymouth set by theme omarchy-cllpse-theme-dark   # or -light")
+  # The boot splash and login screen follow every theme set on their own since
+  # Omarchy 4.6; the `omarchy plymouth set by theme` reminder here named a
+  # command 4.6 removed (until 2026-12-10).
+  _want theme && lines+=("light theme:  omarchy theme set omarchy-cllpse-theme-light")
   _want chromium-policy && lines+=(
     "the spellcheck/translate/password/autofill/Print/Cast/QR policy (9)"
     "  already refreshed live if Chromium was running — no relaunch needed")
