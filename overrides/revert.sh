@@ -136,11 +136,14 @@ else
   say "  set one yourself with:  omarchy font set \"<font>\"   (omarchy font list)"
 fi
 
-say "gsettings: reset GTK/GNOME fonts + hinting + window buttons"
+say "gsettings: reset GTK/GNOME fonts + hinting"
 for k in font-name document-font-name monospace-font-name font-hinting cursor-theme cursor-size; do
   gsettings reset org.gnome.desktop.interface "$k" 2>/dev/null || true
 done
-gsettings reset org.gnome.desktop.wm.preferences button-layout 2>/dev/null || true
+# GTK's window buttons are not reset: apply.sh's step 5b set button-layout ':'
+# until 2026-12-10, and Omarchy 4.6 sets the same value itself (its first-run
+# gtk-window-buttons.sh and a migration), so a reset would bring back the close
+# button Omarchy took out.
 
 # Remove only the drop-ins this repo ships, by name — never the whole directory.
 if [[ -d $HERE/environment.d ]]; then

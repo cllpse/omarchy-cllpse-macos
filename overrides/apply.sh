@@ -46,7 +46,8 @@
 #   4.   point GTK / GNOME apps at SF Pro / SF Mono (gsettings)        [inline]
 #   5.   hinting back to GTK's default, slight (gsettings)            [inline]
 #   5a.  Ghostty: font, prefs, unfocused-cursor shader                 ghostty/
-#   5b.  strip GTK window buttons (gsettings)                          [inline]
+#        (5b stripped GTK's window buttons until 2026-12-10, when it was
+#        retired: Omarchy 4.6 sets the same button-layout ':' itself)
 #   5c.  the Preonic's Danish letters                                  xkb/
 #   6.   hypr env + decoration + switcher/supermenu binds + input,
 #        and the keybind allowlist (was 6b)                            hypr/
@@ -208,18 +209,6 @@ step_hinting() {
 # it now resets the key, which puts a machine that ran it back on slight.
 say "gsettings: GTK/GNOME font-hinting -> its default (slight)"
 gsettings reset org.gnome.desktop.interface font-hinting
-}
-
-step_gtk_buttons() {
-# Hyprland draws no titlebars; the min/max/close a GTK/libadwaita app shows are
-# its own client-side decoration, laid out from this key (Nautilus, Files, the
-# GNOME apps). ':' = nothing either side of the divider. Omarchy's default is
-# 'appmenu:close'. Electron/Qt draw their own controls and ignore this — Cursor
-# is handled in step 7. `gsettings reset` (revert.sh) restores the default.
-say "gsettings: GTK window buttons -> none"
-gsettings set org.gnome.desktop.wm.preferences button-layout ':'
-
-
 }
 
 step_theme() {
@@ -411,7 +400,7 @@ _followups() {
 # and can resize everything on screen; and `chromium-user`, whose neutral UI is
 # appearance but which also sets page zoom and the device scale factor.
 LOOKNFEEL=(
-  fonts fontconfig monospace gtk-fonts hinting ghostty gtk-buttons
+  fonts fontconfig monospace gtk-fonts hinting ghostty
   hypr
   bat lazygit lsd yazi lazydocker gh-dash starship cursor vscode hunk ytm t3code orca superset superset-theme herdr
   icons omarchy theme
@@ -433,7 +422,6 @@ STEPS=(
   "gtk-fonts||Point GTK / GNOME apps at SF Pro / SF Mono|fn:step_gtk_fonts|fonts"
   "hinting||Font hinting -> the default, slight (GTK/GNOME side)|fn:step_hinting|"
   "ghostty||Ghostty font, prefs + unfocused-cursor shader|run:ghostty|"
-  "gtk-buttons||Strip GTK window buttons|fn:step_gtk_buttons|"
   "xkb||Danish letters on the Preonic M0 layer|run:xkb|"
   "hypr||Hyprland env, decoration, binds, input + keybind allowlist|run:hypr|"
   "display||Display scaling + text size|run:display|"

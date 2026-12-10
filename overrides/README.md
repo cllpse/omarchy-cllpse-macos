@@ -40,7 +40,7 @@ the run prints the batch in execution order before it writes anything. One flat 
 express this: "run everything" has to win over anything ticked beside it,
 so as a checkbox it either short-circuits the rest or is itself ignored.
 
-**Look and feel only** is the 27-step subset that changes how the desktop
+**Look and feel only** is the 26-step subset that changes how the desktop
 *looks*: fonts and hinting, the theme, Hyprland's decoration (rounding, borders,
 blur), the bar, the menu's app icons, and the per-app theming that makes
 terminal tools follow the palette. `hypr` is in as a whole, since the fenced
@@ -307,7 +307,6 @@ script works the same whether you run it by hand or `apply.sh` calls it.
 | 4 | GTK/GNOME fonts → SF Pro / SF Mono | `gsettings org.gnome.desktop.interface` |
 | 5 | Font hinting → the default, slight: GTK's key is reset, which undoes the `none` this step set until 2026-10-12. fontconfig and Ghostty are at slight by their own defaults. GTK 4 in its default mode ignores the key and draws at slight anyway<br>**Per-override detail: [`fontconfig/`](fontconfig/README.md)** | `gsettings reset … font-hinting` (GTK/GNOME) |
 | 5a | Ghostty: Comic Code at 9pt (Omarchy's text size through the GTK factor), a few non-default prefs, confirm-close-surface back on, and the unfocused cursor as a block at 10% strength by a custom shader, in place of Ghostty's hollow outline. Open windows keep what they started with<br>**Per-override detail: [`ghostty/`](ghostty/README.md)** | `~/.config/ghostty/config` (fenced block), `~/.config/ghostty/shaders/cllpse-unfocused-cursor.glsl` (link) |
-| 5b | GTK window buttons → none. Hyprland draws no titlebars (Omarchy 4.6's, on floating windows, are switched off in step 6); a GTK/libadwaita app's min/max/close is its own CSD, laid out from this key. `':'` vs Omarchy's `'appmenu:close'`. Electron/Qt ignore it — Cursor's are step 7 | `gsettings org.gnome.desktop.wm.preferences button-layout ':'` |
 | 5c | Danish letters on the Preonic's M0 layer — a static, single-group xkb symbols file, referenced by `hyprland-env.lua`'s `kb_layout`. **Full detail: [`xkb/README.md`](xkb/README.md).** | `~/.config/xkb/symbols/us-danish-letters` |
 | 6 | Five fenced snippets into the user's own hypr config: env + cursor theme + keyboard layout + no titlebars on floating windows, decoration/blur/animations, window-switcher binds, mouse tuning, and `SUPER+SPACE` handed to the supermenu. **Full detail: [`hypr/README.md`](hypr/README.md).** | fenced blocks synced into `~/.config/hypr/hyprland.lua`, `looknfeel.lua`, `bindings.lua` and `input.lua` |
 | 6b | Keybind allowlist + macOS-parity shortcuts: scan the live binds, unbind what the allowlist omits, then re-sync the parity and window-management blocks. **Full detail: [`hypr/README.md`](hypr/README.md).** | `overrides/hypr/keybind-allowlist.conf` (seeded once, user-owned, committed); `overrides/hypr/keybind-current.conf` + `overrides/hypr/keybind-unbinds.lua` (both regenerated every run in the repo itself, gitignored); three more fenced blocks (`: keybinds`, `: macos-shortcuts`, `: window-management-mod`) in `~/.config/hypr/bindings.lua` |
