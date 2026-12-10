@@ -480,7 +480,8 @@ same name (`omarchy-cllpse-theme-dark` / `-light`).
   playing video back to `1 1` and turns blur off again on the ten that are not
   the bar. The exclusions 4.0.x used to untag — DaVinci Resolve, PiP and
   webcam overlays, Steam, QEMU, RetroArch, YouTube/Zoom web apps — are untagged
-  here now, matched by the classes and tags Omarchy's per-app files still set;
+  here now, with every window Omarchy 4.6 tags `game` since 2026-12-10,
+  matched by the classes and tags Omarchy's per-app files still set;
   4.5 ships none of its own, since nothing is transparent by default. Browsers
   need no rule anymore: 4.0.x pinned them to `1.0 0.985` outside the tag and
   this file re-matched the browser tags to `1.0 0.875`; 4.5's `browser.lua`

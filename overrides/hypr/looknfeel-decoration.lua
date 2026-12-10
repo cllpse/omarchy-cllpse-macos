@@ -117,14 +117,24 @@ o.window(".*", { tag = "+transparent-window" })
 -- (pip.lua, davinci-resolve.lua, steam.lua, retroarch.lua, webcam-overlay.lua,
 -- browser.lua's YouTube/Zoom web-app pattern); QEMU by the loose class match
 -- 4.0.x used. A matching window reads as video or colour-critical and keeps
--- 1 1, focused or not.
-o.window({ tag = "pip" }, { tag = "-transparent-window" })
+-- 1 1, focused or not. Since 2026-12-10 also every window Omarchy 4.6 tags
+-- `game` (games.lua: by content type, Proton's steam_app_<id>, Minecraft and
+-- the rest), which before then kept the tag unless its class was listed here.
+--
+-- The two tag matches carry class = ".*" for the re-checks described at the
+-- opacity rule below: a title change re-adds transparent-window through the
+-- ".*" class rule above, and a tag-only exclusion sat that pass out. Measured
+-- on a probe with Minecraft's class: tag-only it ended tagged at 1.0 0.875,
+-- with the class term untagged at 1 1 (2026-12-10). The class-matched ones
+-- below run in that pass already.
+o.window({ class = ".*", tag = "pip" }, { tag = "-transparent-window" })
 o.window(".*[Rr]esolve.*", { tag = "-transparent-window" })
 o.window("steam", { tag = "-transparent-window" })
 o.window(".*[Qq]emu.*", { tag = "-transparent-window" })
 o.window("com.libretro.RetroArch", { tag = "-transparent-window" })
 o.window("^WebcamOverlay-(small|medium|large)$", { tag = "-transparent-window" })
 o.window("(^.+-youtube\\.com__.*$|^.+-app\\.zoom\\.us__wc_home.*$)", { tag = "-transparent-window" })
+o.window({ class = ".*", tag = "game" }, { tag = "-transparent-window" })
 
 -- class = ".*" matches every window; it is there for Hyprland's re-checks. An
 -- opacity remembers only the match properties of the rule that set it last,

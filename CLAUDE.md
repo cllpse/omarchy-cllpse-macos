@@ -85,8 +85,8 @@ anything anymore. (4.0.x tagged every window `+default-opacity`, let the files
 under `default/hypr/apps/` strip it from what must stay opaque, then applied
 the opacity to the rest.) `looknfeel-decoration.lua` rebuilds that shape under
 Omarchy's tag: `.*` gets `+transparent-window`, the 4.0.x exclusions (DaVinci
-Resolve, PiP, webcam overlay, Steam, QEMU, RetroArch, YouTube/Zoom web apps)
-and Figma are untagged, and `opacity = "1.0 0.875"` goes on the tag. Omarchy's
+Resolve, PiP, webcam overlay, Steam, QEMU, RetroArch, YouTube/Zoom web apps),
+Omarchy 4.6's `game` tag and Figma are untagged, and `opacity = "1.0 0.875"` goes on the tag. Omarchy's
 own tag, so Settings ▸ Appearance ▸ Window Opacity's "opaque" still reaches
 every window. The upgrade left the old tag match matching nothing from
 2026-11-06 to 09; a bump that renames the tag does it again. Probe:
@@ -97,14 +97,16 @@ exclusions lists `transparent-window*`.
 toggle's reach. Figma Desktop: `.*[Ff]igma.*` against the class (live class is
 lowercase `figma-desktop`), untagged and pinned to `1 1`.
 
-**Every tag-matched opacity rule carries `class = ".*"` too.** An opacity
-remembers only the match properties of the rule that set it last, and a title
-or class change re-runs just the rules matching on those
-(`CWindowRuleApplicator::propertiesChanged`, Hyprland 0.57.2). Tag-only, ours
-sat out those passes, and Omarchy's class rule for Files, Nautilus, 1Password
-and Omawrite (`0.985 0.96`) won from their first title change until
-2026-12-10. Probe: a window's `hyprctl getprop address:<addr> opacity_inactive`
-reads 0.875 after its title has changed.
+**Every tag-matched rule here carries `class = ".*"` too.** A title or class
+change re-runs just the rules matching on those, plus those whose effect it
+reset, and an opacity remembers only the match properties of the rule that set
+it last (`CWindowRuleApplicator::propertiesChanged`, Hyprland 0.57.2). The
+`.*` tag rule is class-matched, so it re-tags in that pass, and a tag-only rule
+sits it out: Omarchy's class rule for Files, Nautilus, 1Password and Omawrite
+(`0.985 0.96`) won from their first title change until 2026-12-10, and a
+tag-only `game` exclusion left a game window tagged. Probe: on a window whose
+title has changed, `hyprctl getprop address:<addr> opacity_inactive` reads
+0.875, or 1 for an exclusion.
 
 Omarchy 4.6's **Glassy** (the third Window Opacity choice, toggle
 `window-glassy`) *is* a bare `.*` rule, `0.75 0.75`, loaded after our files,
