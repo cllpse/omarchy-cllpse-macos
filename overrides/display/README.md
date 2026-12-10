@@ -45,10 +45,23 @@ someone else's sizing.
 ## Where each value lands, and Omarchy 4.6's display panel
 
 - `monitor-scale` is `local omarchy_monitor_scale` in `~/.config/hypr/monitors.lua`,
-  which the `hl.monitor()` lines there name. Omarchy 4.6 rewrote that file
-  (2026-12-07) and kept the variable from the old one; a fresh 4.6 file has
-  none, and the step then says so and leaves it alone.
-- `gdk-scale` was `local omarchy_gdk_scale` beside it, which the 4.6 rewrite
+  which the `hl.monitor()` lines there name: here only the TV's. Omarchy 4.6
+  rewrote that file (2026-12-07) and kept the variable from the old one; a
+  fresh 4.6 file has none, and the step then says so and leaves it alone.
+- A monitor `monitors.lua` does not name gets Omarchy's defaults: preferred
+  mode, automatic position, automatic scale. The step ends the file with a
+  fenced `: display` block holding Omarchy's own catch-all rule, copied from
+  `default/hypr/monitors.lua` on every run. A rule for output `""` replaces
+  any earlier one, so this one is in force, and a named or `desc:` rule (the
+  TV's, with its modeline) beats it wherever it sits (`CMonitorRuleManager`,
+  Hyprland 0.57.2). Until 2026-12-10 `monitors.lua` had a catch-all of its own
+  at `omarchy_monitor_scale`, so a monitor plugged in came up at the TV's
+  scale 1; that line is gone from the file here, and the block would beat it
+  anywhere else. A monitor to keep settings for gets a `desc:` line of its own
+  in `monitors.lua`, like the TV's (`hyprctl monitors all` gives the
+  description). `GDK_SCALE` is one value for the whole session, so plugging
+  in a monitor leaves it at 2.
+- `gdk-scale` was `local omarchy_gdk_scale` beside `omarchy_monitor_scale`, which the 4.6 rewrite
   dropped: from then until 2026-12-10 every run printed "not found — left
   alone". `GDK_SCALE` is now Omarchy's `hl.env` in
   `default/hypr/monitors.lua` (2), and a `hl.env("GDK_SCALE", "<n>")` line in
@@ -62,8 +75,8 @@ someone else's sizing.
   4K165 modeline for good; and once a saved choice has a scale, `GDK_SCALE`
   follows the lowest monitor scale, rounded, which is 1 at scale 1.
 - `monitor-panel = off` (since 2026-12-10) switches those saved choices off:
-  the step fences `omarchy_monitor_panel_settings = false` into `monitors.lua`
-  as a `: display` block, the global `default/hypr/monitor-settings.lua`
+  the step adds `omarchy_monitor_panel_settings = false` to that same
+  `: display` block, the global `default/hypr/monitor-settings.lua`
   checks, so that file alone sets every monitor, `GDK_SCALE` included. The
   panel still applies a change live, and it lasts until the next Hyprland
   reload (every `apply.sh` hypr step, theme set and config edit), so try a

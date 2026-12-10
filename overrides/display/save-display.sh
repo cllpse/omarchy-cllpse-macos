@@ -6,8 +6,9 @@
 # Only the two scales are captured, never monitor topology: output names,
 # modes and positions stay whatever each machine's monitors.lua says.
 # `omarchy_monitor_scale` is a variable the per-monitor hl.monitor() lines
-# reference, so setting it scales every output without pinning this machine's
-# hardware into the repo. GDK_SCALE is the effective hl.env value: monitors.lua's
+# reference, so setting it scales those monitors without pinning this
+# machine's hardware into the repo; any monitor the file does not name takes
+# Omarchy's defaults (display.sh). GDK_SCALE is the effective hl.env value: monitors.lua's
 # own line, else Omarchy's default (display-lib.sh).
 
 set -euo pipefail
@@ -41,7 +42,9 @@ cat >"$CONF" <<EOF
 #   text-size      px, 9-20. The shell's rem root; 'omarchy display text size'
 #                  drives it together with the GTK text-scaling-factor and the
 #                  terminal point size, all anchored to 12px.
-#   monitor-scale  Hyprland output scale -- a number, or "auto".
+#   monitor-scale  Hyprland output scale -- a number, or "auto" -- for the
+#                  monitors monitors.lua names through omarchy_monitor_scale
+#                  (here the TV). Any other monitor takes Omarchy's defaults.
 #   gdk-scale      integer GDK_SCALE for XWayland/GTK apps; Omarchy's own
 #                  is 2, and a line in monitors.lua is written only to
 #                  change it.

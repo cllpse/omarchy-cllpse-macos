@@ -54,25 +54,46 @@ if [[ -f "$HERE/display/display.conf" ]]; then
     fi
   fi
 
-  # The display panel's saved choices off, so monitors.lua stays in charge of
-  # the TV's 4K165 modeline, which the panel does not offer, and of GDK_SCALE
-  # (README.md). A fenced global: monitor-settings.lua reads _G after this file
-  # has loaded, so where it sits in monitors.lua does not matter.
+  # The fenced `: display` block at the end of monitors.lua (README.md).
+  #
+  # First, every monitor the file does not name gets Omarchy's defaults: its own
+  # catch-all rule, copied from default/hypr/monitors.lua on every run. A rule
+  # for output "" replaces any earlier one, so the one here, last, is the one in
+  # force, and a named or desc: rule like the TV's beats it wherever it sits
+  # (CMonitorRuleManager, Hyprland 0.57.2). monitors.lua's own catch-all scaled
+  # every monitor by monitor-scale until 2026-12-10, a monitor plugged in
+  # included.
+  _default=$(grep -m1 -E '^hl\.monitor\(\{ *output = "",' \
+    "${OMARCHY_PATH:-/usr/share/omarchy}/default/hypr/monitors.lua" 2>/dev/null || true)
+  if [[ -z $_default ]]; then
+    _default='hl.monitor({ output = "", mode = "preferred", position = "auto", scale = "auto" })'
+    skip "no catch-all monitor rule in Omarchy's default/hypr/monitors.lua — using its 4.6 one"
+  fi
+  _snip=$(mktemp)
+  printf '%s\n' \
+    "-- From omarchy-cllpse-macos's overrides/display/display.sh; revert.sh removes it." \
+    "-- A monitor not named above gets Omarchy's defaults, its catch-all rule from" \
+    "-- default/hypr/monitors.lua: this one, last, replaces any earlier one." \
+    "$_default" >"$_snip"
+
+  # Then, with monitor-panel = off, the display panel's saved choices off, so
+  # this file stays in charge of the TV's 4K165 modeline, which the panel does
+  # not offer, and of GDK_SCALE. A global: monitor-settings.lua reads _G after
+  # this file has loaded.
   case $want_panel in
     off)
-      _snip=$(mktemp)
       printf '%s\n' \
+        "" \
         "-- The display panel's saved choices are ignored: this file alone sets every" \
         "-- monitor, GDK_SCALE included. A change made in the panel lasts until the" \
-        "-- next Hyprland reload. From omarchy-cllpse-macos's overrides/display/" \
-        "-- display.conf (monitor-panel = off); revert.sh removes it." \
-        "omarchy_monitor_panel_settings = false" >"$_snip"
-      sync_fenced "$DISPLAY_MONITORS" "$_snip" display
-      rm -f "$_snip"
+        "-- next Hyprland reload (display.conf: monitor-panel = off)." \
+        "omarchy_monitor_panel_settings = false" >>"$_snip"
       ;;
     "") ;;
-    *) skip "monitor-panel = $want_panel in display.conf: only \"off\" or empty — left alone" ;;
+    *) skip "monitor-panel = $want_panel in display.conf: only \"off\" or empty — left out" ;;
   esac
+  sync_fenced "$DISPLAY_MONITORS" "$_snip" display
+  rm -f "$_snip"
 
   # Neither value holds against a choice saved in the display panel (README.md).
   while IFS= read -r _mon; do
