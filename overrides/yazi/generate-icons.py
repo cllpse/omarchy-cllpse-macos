@@ -16,8 +16,8 @@ the diff against the preset is only ever the colours.
 
 The table is read out of the yazi BINARY (both presets are embedded as TOML),
 not vendored from upstream, so re-running after a yazi upgrade picks up new
-icons. Re-run it then -- like colors.svg and unlock.svg, it does not stay in
-sync on its own:
+icons. Re-run it then -- like colors.svg, it does not stay in sync on its
+own:
 
     ./overrides/yazi/generate-icons.py
 

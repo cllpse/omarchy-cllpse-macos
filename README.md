@@ -167,13 +167,16 @@ self-contained Omarchy theme:
 |---|---|
 | `colors.toml` | The palette + `mode`. Drives every generated config, including the shell bar/menus/notifications. |
 | `shell.{bar,menu,launcher,notifications,tooltip,lock}.toml` | Per-section overrides spliced into the generated `shell.toml` — surface `background-alpha` (BUILD.md §6) for the blur set up in `overrides/`. |
-| `icons.theme` | dark → `Yaru-blue-dark`, light → `Yaru-blue` (dark was Yaru's orange `Yaru-dark` until 2026-11-13). Fed to `gsettings icon-theme` by `omarchy-theme-set-gnome`. |
 | `backgrounds/` | Wallpapers — macOS stock (Big Sur → Sequoia) plus macOS-styled community art; 33 dark / 34 light, **all lossless WebP**. Converted from PNG/JPG/HEIC with pixel-identical output (verified per file), which cut the set from 302 MB to 271 MB and made the six former `.heic` files usable — Omarchy's picker enumerates `jpg/jpeg/png/gif/bmp/webp` and never saw them. The `00` prefix on `00_HongdaeiMac.webp` is what makes it each theme's default (it was `00-umeda_wallpaper_desktop*.webp`, now `01-`): Omarchy has no default-background key and takes the sort-first file. Since 4.5 that is only the first time a theme is set on a machine: Omarchy then remembers each theme's last wallpaper (`~/.local/state/omarchy/theme-backgrounds/<theme>`) and returns to it, and setting the theme that is already active moves to the next file instead. The light theme's Hongdae is the dark one moved onto `#F0EFEF` (opacity from how much lighter each pixel is than its flat `#181A1D`, lossless), not a conversion. |
-| `unlock.png`, `preview-unlock.png` | Boot-splash (Plymouth) / SDDM login-screen logo, and its `omarchy plymouth switcher` picker thumbnail — a fixed multi-colour "OMARCHY" wordmark, hand-tuned per theme (close but not pixel-identical between dark/light). Applied separately from `omarchy theme set`: `omarchy plymouth set by theme <name>` (needs sudo). |
-| `unlock.svg` | Vector source for `unlock.png` — not read by Omarchy itself (Plymouth/SDDM only take the PNG), kept for editing/rescaling. Exact rect-per-pixel trace, not a smoothed vectorisation — see below. Regenerate after editing `unlock.png`; it does not stay in sync on its own. |
 | `preview.png` | Desktop-screenshot thumbnail for Omarchy's *main* theme picker — now distinct per theme. |
 | `README.md` | Each theme carries its own — they are built to be extracted into standalone repos and installed on their own, the way the window-switcher plugin is. |
 | `colors.svg` | Not read by Omarchy or anything else — a generated reference sheet of every named colour in that theme's `colors.toml` (swatch + key + hex, grouped Core/Backgrounds/Foregrounds/System Hues/Hyprland Borders), for visually checking or comparing the two palettes. Regenerate after editing `colors.toml`; it does not stay in sync on its own. |
+
+Gone since 2026-12-10, both unread from Omarchy 4.6 on: `icons.theme` (Yaru,
+which 4.6 removed; it sets Adwaita on every theme set) and the boot-splash /
+login-screen art `unlock.png`, its `unlock.svg` source and `preview-unlock.png`
+(4.6's own splash and greetd, coloured from `colors.toml`, replace Plymouth and
+SDDM). Git history has them.
 
 `btop.theme`, `hyprland.lua`, `vscode-theme.json`, `neovim.lua`
 and the terminal color files are **generated** from `colors.toml` by Omarchy on
