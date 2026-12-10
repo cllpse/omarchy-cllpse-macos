@@ -1,11 +1,11 @@
 #!/bin/bash
 # Undo everything overrides/apply.sh did. Idempotent.
-# Sudo is needed by six steps near the end: removing the keyd config apply.sh
+# Sudo is needed by five steps near the end: removing the keyd config apply.sh
 # installed, dropping the CPU power limits back to the firmware's own and
 # removing their unit, handing the TV's DSC bit rate back to amdgpu and
-# removing its unit, putting /etc/fstab's Btrfs compression level back,
-# removing the Chromium managed-policy file, and removing the Chromium theme
-# extension's policy, files and sudoers rule. Everything else is user-level.
+# removing its unit, removing the Chromium managed-policy file, and removing
+# the Chromium theme extension's policy, files and sudoers rule. Everything
+# else is user-level.
 # Neither keyd nor ryzenadj is ever uninstalled -- this script did not install
 # them. Nor are Figma Desktop and brwsr, which two opt-in steps did install;
 # brwsr/README.md (4) says how to remove brwsr.
@@ -16,8 +16,8 @@ set -uo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-# lib.sh for say/skip, STATE and the fstab helpers it shares with apply.sh's
-# step 11 -- and for its refusal to run as root, which this script lacked until
+# lib.sh for say/skip, STATE and the helpers it shares with apply.sh -- and for
+# its refusal to run as root, which this script lacked until
 # 2026-11-12: `sudo ./revert.sh` ran the user half against /root, removed the
 # system half for real, and said "Done.".
 # shellcheck source=overrides/lib.sh
@@ -699,32 +699,11 @@ fi
 # might rely on is not this script's call. To undo it by hand:
 #   sudo gpasswd -d "$USER" keyd
 
-# Btrfs compression level (apply.sh step 11). Restores the exact token that was
-# recorded at first apply -- usually a bare `compress=zstd`, which is the
-# kernel's level 3 -- rather than asserting a level of its own, and does nothing
-# at all if nothing was recorded. As on the way in, only lines whose FS type is
-# btrfs are touched, and the result is verified before it is left in place.
-#
-# Note this cannot undo the compression of anything written meanwhile: a mount
-# option only decides what happens to new writes, so data written at zstd:1
-# stays at zstd:1 until it is rewritten.
-if [[ -s $STATE/previous-btrfs-compress ]]; then
-  prev_compress="$(<"$STATE/previous-btrfs-compress")"
-  if [[ $prev_compress =~ ^compress=zstd(:[0-9]+)?$ ]]; then
-    say "restoring Btrfs compression in /etc/fstab: $prev_compress (needs sudo)"
-    # Verified before it replaces anything, as on the way in (lib.sh), so there
-    # is no backup to roll back to. /etc/fstab.pre-cllpse stays: it is the
-    # machine's own fstab from before the first apply, kept for reference.
-    if fstab_set_btrfs_compress "$prev_compress"; then
-      btrfs_remount_compress "$prev_compress"
-      rm -f "$STATE/previous-btrfs-compress"
-    else
-      say "  /etc/fstab left as it was — the rewrite did not verify or install (above)"
-    fi
-  else
-    say "recorded Btrfs compression $prev_compress is not a compress=zstd value — left alone"
-  fi
-fi
+# Btrfs compression (apply.sh step 11, retired 2026-12-10). Omarchy 4.6 sets
+# every btrfs line to the same compress=zstd:1 the step did, so the level it
+# recorded, Omarchy's own compress=zstd before 4.6, is not put back: that would
+# undo Omarchy's default, not ours. Only the record goes.
+rm -f "$STATE/previous-btrfs-compress"
 
 # CPU power limits (apply.sh step 10). Disabling the unit does not put the
 # limits back -- the SMU keeps whatever was last written until something resets
@@ -786,9 +765,8 @@ if [[ -e $_ct_policy || -e ${_ct_files[0]} || -e ${_ct_files[2]} ]]; then
   fi
 fi
 
-# $STATE goes last, if nothing is left in it: the Btrfs record above is read
-# after the markers go, and the Chromium theme's signing keys are kept on
-# purpose.
+# $STATE goes last, if nothing is left in it: the Chromium theme's signing keys
+# are kept on purpose.
 rmdir "$STATE" 2>/dev/null || true
 
 echo

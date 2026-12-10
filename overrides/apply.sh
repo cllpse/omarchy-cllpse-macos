@@ -7,7 +7,7 @@
 #   apply.sh --all      everything, no prompt
 #   apply.sh --look     only the steps that change how it looks
 #   apply.sh <id>...    only these, always in the order below
-#   apply.sh --list     every id, and which six need sudo
+#   apply.sh --list     every id, and which five need sudo
 #
 # This script is now an ORCHESTRATOR. Each override owns a script and a README
 # in its own directory -- overrides/cursor/cursor.sh and overrides/cursor/
@@ -15,15 +15,16 @@
 # things are deliberately NOT in a folder:
 #
 #   * steps that configure the system rather than an app (gsettings, the theme
-#     apply, hyprctl reload, the Btrfs mount option). They have no folder to
-#     live in and stay inline here.
+#     apply, hyprctl reload). They have no folder to live in and stay inline
+#     here.
 #   * the ORDER itself, which is the one thing a per-folder script cannot own.
-#     Sudo is needed by exactly six steps and they are all late on purpose:
+#     Sudo is needed by exactly five steps and they are all late on purpose:
 #     8b (keyd), 9 (the Chromium managed policy), 9b (the Chromium theme
-#     extension), 10 (CPU power limits), 10b (the TV's DSC bit rate) and
-#     11 (Btrfs). chromium/chromium.sh
-#     takes a `user`/`policy` argument for precisely this reason -- its two
-#     halves run at opposite ends of a run.
+#     extension), 10 (CPU power limits) and 10b (the TV's DSC bit rate).
+#     chromium/chromium.sh takes a `user`/`policy` argument for precisely this
+#     reason -- its two halves run at opposite ends of a run. Step 11, Btrfs
+#     compression at zstd:1 in /etc/fstab, was a sixth until 2026-12-10, when
+#     it was retired: Omarchy 4.6 sets the same level itself.
 #
 # Every per-folder script is also runnable on its own. They source lib.sh for
 # say/skip/backup/sync_fenced/record_prior, STATE and MARK.
@@ -77,8 +78,6 @@
 #        every theme set; installs a passwordless sudo rule (sudo)    chromium-theme/
 #   10.  CPU power limits (sudo), hardware-gated, opt-in               ryzen/
 #   10b. DSC bit rate on the TV's link (sudo), hardware-gated, opt-in  dsc/
-#   11.  Btrfs compression level (sudo) -- last, and the only step
-#        that edits a file the machine will not boot without           [inline]
 
 
 set -euo pipefail
@@ -331,57 +330,10 @@ fi
 
 }
 
-step_btrfs() {
-# Btrfs compresses every write, and zstd's level decides how hard it works.
-# Level 3 -- the kernel's default, which is what a bare `compress=zstd` selects
-# -- runs roughly 2-3x slower at compression than level 1 for ~5-10% better
-# ratio on mixed data. On this machine that trade is wrong in both directions:
-# the disk was 4% full when this was decided (10% on 2026-10-09), so the ratio buys nothing, and the CPU is thermally
-# capped (step 10), so the watts the compressor takes come straight out of the
-# cores. Reads are unaffected -- zstd decompression speed is essentially
-# level-independent.
-#
-# Worth knowing before changing it back and forth: a mount option is not a
-# property of the data. It says what to do with INCOMING writes, so existing
-# extents keep whatever level they were written at until something rewrites
-# them. `btrfs filesystem defragment -r -czstd` would rewrite them, and is
-# deliberately NOT run here: on a filesystem with Snapper snapshots it unshares
-# extents and can multiply disk usage.
-#
-# fstab is the one file in this script whose corruption stops the machine
-# booting, so only lines whose FS type field is btrfs are rewritten, and the
-# rewrite is verified before it replaces anything -- lib.sh's
-# fstab_set_btrfs_compress, shared with revert.sh, says how. The first apply
-# also keeps a copy as /etc/fstab.pre-cllpse, for reference only: nothing
-# restores it, since it predates every fstab edit made since.
-if [[ -f /etc/fstab ]] && grep -qE '^[^#]*[[:space:]]btrfs[[:space:]].*compress=zstd' /etc/fstab; then
-  # One value across every btrfs line, or nothing is touched: a machine that
-  # deliberately mounts subvolumes at different levels is not one to flatten,
-  # and a mixed reading is also not something revert.sh could put back.
-  _btrfs_now="$(grep -E '^[^#]*[[:space:]]btrfs[[:space:]]' /etc/fstab |
-                grep -oE 'compress=zstd(:[0-9]+)?' | sort -u)"
-  if [[ $(wc -l <<<"$_btrfs_now") -gt 1 ]]; then
-    skip "/etc/fstab mounts btrfs at mixed compression levels ($(paste -sd' ' <<<"$_btrfs_now")) — left alone"
-  elif [[ $_btrfs_now == "compress=zstd:1" ]]; then
-    skip "Btrfs already mounts compress=zstd:1"
-  else
-    record_prior "$STATE/previous-btrfs-compress" "$_btrfs_now" "compress=zstd:1"
-    say "Btrfs compression $_btrfs_now -> compress=zstd:1 in /etc/fstab (sudo)"
-    [[ -e /etc/fstab.pre-cllpse ]] || sudo cp -a /etc/fstab /etc/fstab.pre-cllpse
-    if fstab_set_btrfs_compress compress=zstd:1; then
-      # Live too, so this does not wait for a reboot: once per filesystem.
-      btrfs_remount_compress compress=zstd:1
-    else
-      skip "/etc/fstab left as it was — the rewrite did not verify or install (above)"
-    fi
-  fi
-fi
-
-}
-
 # What a run leaves for you to do, for the steps it ran. This sat at the end of
-# step_btrfs until 2026-11-13, so it printed only when that step ran -- which a
-# full run's last step did, and `apply.sh btrfs` alone did as well, in full.
+# the Btrfs step (retired 2026-12-10) until 2026-11-13, so it printed only when
+# that step ran -- which a full run's last step did, and `apply.sh btrfs` alone
+# did as well, in full.
 _followups() {
   local lines=() full=0
   _full_run && full=1   # only a full run gets the opt-in reminders
@@ -405,10 +357,6 @@ _followups() {
     "Figma's Cmd+click / Cmd+scroll / Ctrl+C (eyedropper) work now — the focus"
     "  hook reaches keyd through newgrp until a reboot gives the session the"
     "  group (the systemd user manager outlives a logout; only a reboot reseeds it).")
-  _want btrfs && lines+=(
-    "Btrfs zstd:1 (11) applies to NEW writes only — existing extents keep"
-    "  the level they were written at, and defragmenting to rewrite them"
-    "  would unshare Snapper's snapshot extents, so it is not done here")
   if _want ryzen; then
     lines+=("CPU power limits (10) are live now and reapplied at boot and on resume;"
             "  systemctl status ryzen-tdp, values in /etc/default/ryzen-tdp")
@@ -529,7 +477,6 @@ STEPS=(
   "chromium-theme|sudo|Chromium theme extension, light/dark on theme set (sudo)|run:chromium-theme|"
   "ryzen|optin|CPU power limits (sudo)|run:ryzen|"
   "dsc|optin|DSC bit rate on the TV's link (sudo)|run:dsc|"
-  "btrfs|sudo|Btrfs compression level (sudo)|fn:step_btrfs|"
 )
 
 # ── selection ────────────────────────────────────────────────────────────────
@@ -568,7 +515,7 @@ Apply the cllpse-macos theme + the system overrides it needs. Idempotent.
   apply.sh --help          this
 
 Ids are listed by --list, with whatever each one needs. Prerequisites are
-added automatically and announced. Six steps need sudo and are marked; skip
+added automatically and announced. Five steps need sudo and are marked; skip
 those and the run needs no password at all.
 EOF
 }

@@ -12,7 +12,7 @@ so it can't ship inside a theme folder.
 **Never with `sudo`.** These are user-level scripts keyed on `$HOME`; as root
 that is `/root`, so everything installs into root's home and leaves your desktop
 untouched — and `gsettings` fails silently, because root has no session bus, so
-the run *looks* like it worked. The six steps that need root call `sudo`
+the run *looks* like it worked. The five steps that need root call `sudo`
 themselves when they get there. `lib.sh` refuses outright if `EUID` is 0, and
 `revert.sh` sources it for that (it did not until 2026-11-12, so `sudo
 ./revert.sh` undid the system half and ran the user half against `/root`).
@@ -23,13 +23,13 @@ themselves when they get there. `lib.sh` refuses outright if `EUID` is 0, and
 ./apply.sh --all            # everything, no prompt
 ./apply.sh --look           # only the steps that change how the desktop looks
 ./apply.sh cursor icons     # only these, still in the canonical order
-./apply.sh --list           # every id, and which six need sudo
+./apply.sh --list           # every id, and which five need sudo
 ./revert.sh                 # undo everything, restoring what the machine had before
 ./figma/figma.sh            # install or update Figma Desktop, then run apply.sh --all
 ```
 
 **Selection is by step, not by folder** — the inline steps (gsettings, the theme
-apply, `hyprctl reload`, Btrfs) are selectable too, so `--all` is exactly the
+apply, `hyprctl reload`) are selectable too, so `--all` is exactly the
 old behaviour. Picking is two stages. The first is a single choice — **Reset the top bar to the
 declared layout**, **Look and feel only**, **Install or update Figma Desktop**,
 **Run everything**, or **Choose specific steps…** — so
@@ -128,7 +128,7 @@ name it in: several steps only work after an earlier one — `hypr-reload` reloa
 Hyprland against the keyd that `keyd` just restarted — and letting the menu
 reorder them would be a silent way to break a run.
 
-Skipping the six sudo steps means the run needs no password at all, which is
+Skipping the five sudo steps means the run needs no password at all, which is
 the quickest way to reapply the user-level half of the config.
 
 `figma/figma.sh` and `brwsr/brwsr.sh` are the odd ones out: the only scripts
@@ -149,13 +149,15 @@ generates — `monospace` then falls back to the packaged default on its own —
 tells you the terminal configs may still name SF Mono rather than guessing a
 replacement.
 
-Both are idempotent and safe to re-run. Neither needs sudo except six steps in
-each — keyd's config plus the `keyd` group grant (`apply.sh` step 8b),
+Both are idempotent and safe to re-run. Neither needs sudo except five steps
+in each — keyd's config plus the `keyd` group grant (`apply.sh` step 8b),
 installing/removing the Chromium managed-policy file (step 9), the Chromium
 theme extension's CRXs, policy writer and passwordless rule (step 9b), the CPU
-power limits (step 10), the TV's DSC bit rate (step 10b) and `/etc/fstab`'s
-Btrfs compression level (step 11) — everything else in both scripts is
-user-level.
+power limits (step 10) and the TV's DSC bit rate (step 10b) — everything else
+in both scripts is user-level. A sixth, step 11, set Btrfs compression to
+`zstd:1` in `/etc/fstab` until 2026-12-10, when Omarchy 4.6 began setting the
+same level itself; `revert.sh` now only drops its record, since putting the old
+`compress=zstd` back would undo Omarchy's default.
 
 ## Before running `apply.sh`
 
@@ -284,9 +286,9 @@ overrides/<name>/README.md     why it does it
 `apply.sh` is an orchestrator: it sources `lib.sh` and calls those scripts in
 the order the table below sets out. Two things deliberately do not live in a
 folder — steps that configure the system rather than an app (gsettings, the
-theme apply, `hyprctl reload`, the Btrfs mount option), which have no folder to
+theme apply, `hyprctl reload`), which have no folder to
 go in and stay inline; and the **order**, which is the one thing a per-folder
-script cannot own. Sudo is needed by six steps and they are all late on
+script cannot own. Sudo is needed by five steps and they are all late on
 purpose, which is why `chromium/chromium.sh` takes a `user`/`policy` argument:
 its two halves run at opposite ends of a run.
 
@@ -329,7 +331,6 @@ script works the same whether you run it by hand or `apply.sh` calls it.
 | 9b | Chromium theme extension: a light and a dark theme generated from the two themes' `colors.toml`, packed with per-machine keys, force-installed by managed policy and swapped live by a theme-set hook on every `omarchy theme set` (any other Omarchy theme turns it off). Installs a passwordless sudo rule for one root-owned writer and its three exact arguments, the way Omarchy's own `color.json` writer is set up. Needs **sudo**. **Full detail: [`chromium-theme/README.md`](chromium-theme/README.md).** | `/usr/local/share/cllpse-macos/chromium-theme/`, `/usr/local/bin/cllpse-chromium-theme-policy`, `/etc/sudoers.d/cllpse-chromium-theme`, `/etc/chromium/policies/managed/zz-cllpse-macos-theme.json`, `~/.config/omarchy/hooks/theme-set.d/chromium-theme.sh`, keys in `$STATE/chromium-theme/` |
 | 10 | CPU power limits via `ryzenadj`, reapplied at boot and on resume. Hardware-gated, and **opt-in**: `--all` skips it; `apply.sh ryzen` or the checklist runs it. Needs **sudo**. **Full detail: [`ryzen/README.md`](ryzen/README.md).** | `/etc/default/ryzen-tdp`, `/etc/systemd/system/ryzen-tdp.service` |
 | 10b | The TV's DSC bit rate: amdgpu sizes the 4K120 stream by the TV's HDMI DSC rules (12 bpp, 2:1) and then has the VMM7100 adapter decode it, so the TV's limit never applied. A root helper sets two amdgpu debugfs files, the adapter's own caps plus a forced 20 bpp (1.2:1), and a unit sets them again at every boot, since amdgpu keeps them in RAM. Gated on the TV's EDID and the adapter's USB id, never written at a mode the rate does not fit (4K144/165), and **opt-in**: `--all` skips it; `apply.sh dsc` or the checklist runs it. Needs **sudo**. **Full detail: [`dsc/README.md`](dsc/README.md).** | `/usr/local/bin/cllpse-dsc-bpp`, `/etc/default/cllpse-dsc`, `/etc/systemd/system/cllpse-dsc.service` |
-| 11 | Btrfs compression: `compress=zstd` (a bare `zstd` is the kernel's level 3) → `compress=zstd:1` on every btrfs line in `/etc/fstab`, then a live `mount -o remount` of each filesystem (once: compression belongs to the filesystem, not the subvolume mount) so it doesn't wait for a reboot. Level 3 costs ~2–3× the CPU of level 1 at compression for ~5–10% better ratio — the wrong trade on a disk that was 4% full when this was decided (10% on 2026-10-09) and a CPU that is thermally capped. Rewrites **only** lines whose FS-type field is `btrfs` (a commented line, a `compress-force=`, or the same string on an ext4 line are all left alone — tested), into a temp file that `findmnt --verify` checks before it replaces anything: installed (a rename) only if it has no more errors than the live file, so an error the file already had does not block it and nothing ever needs rolling back. Until 2026-11-12 the edit was in place and a failed verify restored `/etc/fstab.pre-cllpse`, the first apply's copy, undoing every fstab edit since; that copy is still made once, for reference. Bails out entirely if the machine mounts btrfs at mixed levels. Needs **sudo** | `/etc/fstab`, plus a live remount of each btrfs mountpoint |
 
 `7\*` is not a separate step in the script — starship, the Cursor and VS Code chrome repaint, yazi's syntect theme, gh-dash and ytm-player are all theme-set hooks installed from inside step 7. It is split out here because a hook behaves differently from a config file: it re-runs on every `omarchy theme set`.
 
@@ -569,7 +570,7 @@ It is **not** a complete machine build. On a clean install these are the gaps:
 
 | Gap | Effect |
 |---|---|
-| **Six steps use sudo (8b's keyd config and group grant, step 9's Chromium policy, step 9b's Chromium theme extension, step 10's CPU power limits, step 10b's DSC bit rate and step 11's `/etc/fstab` compression level), all deliberately near the end.** No package installation happens anywhere — `keyd` in particular must already be present, and step 8b skips with the `pacman -S keyd` line if it is not — see *Before running `apply.sh`* above for the full list and what each omission costs. `bibata-cursor-theme-bin` is the only one that fails loudly-ish (warned about, and the cursor theme is set in `gsettings`/`hl.env` regardless, so it falls back visibly); every other guard just skips, at most with one line in the output. The two non-package channels, `mise` (`hunk`, `gh`) and `gh extension` (`gh-dash`), won't be restored by a `pacman -Qqe` rebuild | Cursor visibly wrong; other items silently absent |
+| **Five steps use sudo (8b's keyd config and group grant, step 9's Chromium policy, step 9b's Chromium theme extension, step 10's CPU power limits and step 10b's DSC bit rate), all deliberately near the end.** No package installation happens anywhere — `keyd` in particular must already be present, and step 8b skips with the `pacman -S keyd` line if it is not — see *Before running `apply.sh`* above for the full list and what each omission costs. `bibata-cursor-theme-bin` is the only one that fails loudly-ish (warned about, and the cursor theme is set in `gsettings`/`hl.env` regardless, so it falls back visibly); every other guard just skips, at most with one line in the output. The two non-package channels, `mise` (`hunk`, `gh`) and `gh extension` (`gh-dash`), won't be restored by a `pacman -Qqe` rebuild | Cursor visibly wrong; other items silently absent |
 | **Cursor or VS Code not installed.** Each editor's `settings.json` merge and chrome hook are skipped when both its binary and its profile are absent (`/usr/bin/cursor` and `~/.config/Cursor/User/`; `/usr/bin/code` and `~/.config/Code/User/`). The merge itself needs no network step, but three of its keys name themes from the Bearded marketplace extensions (`workbench.preferred{Light,Dark}ColorTheme`, `workbench.iconTheme`), which fall back silently until those are installed — see *Before running `apply.sh`* | Merge skipped on a machine without that editor |
 | **Third-party plugins are not installed.** `apply.sh` has no source URL for any of them, and step 7h's recorded `bar.layout` names exactly one — `io.github.thisisgm.omapods`, whose entry is inert without the plugin, since `Bar.qml` resolves an unknown widget id to a null component. Step 7h does *say so* rather than leaving that silent, and *Before running `apply.sh`* above carries the two install commands. The other widgets that were there (`dizziee.system-updates`, `jankeesvw.notification-center`, `io.github.twiking.omasettings`) were removed along with the plugins. Since a third-party plugin is enabled iff its id appears somewhere in `shell.json`, a layout without it *is* the uninstall as far as the shell is concerned; the plugin directory under `~/.config/omarchy/plugins/` still has to be deleted by hand | Nothing to render, and nothing to install |
 | **`display.conf` values are hardware-specific** — text size 18, monitor scale 1, GDK scale 2 (Omarchy's default; 1.25 and 1 until 2026-10-16) are tuned for one ~102 PPI 3840x2160 display (a 43" TV). `gdk-scale` 1 is right for standard DPI and 2 for a HiDPI panel; the 2 here is the author's choice, and it reaches only X11 apps under XWayland, which it draws at twice the size at monitor scale 1 | Wrong sizing on different hardware, applied confidently |
@@ -637,7 +638,6 @@ The end of every run prints the ones for the steps it ran, under "Done. Follow-u
 - **The `keyd` group grant (8b) needs a reboot, and a relogin is not enough.** `uwsm` starts Hyprland as a unit of the systemd *user manager*, and with logind's stock `KillUserProcesses=no` that manager survives a logout — so every process on the desktop keeps inheriting the group set the manager was created with. Measured: two full graphical logins after the grant, Hyprland's `/proc/<pid>/status` still read the old `Groups:`. The tell is `getent group keyd` listing you while `id` does not. Nothing is broken in the meantime: `cllpse-figma-keyd` falls back to `newgrp`, which is setuid-root and reads `/etc/group` directly, so the remap works in the session that granted it — the reboot just moves it onto the fast path.
 - **The CPU power limits (10) are live the moment the step runs**, and reapplied at boot and on resume — `ryzenadj` writes to the SMU at runtime and its settings persist across neither, which is the whole reason the unit exists rather than a line in a login script. Check them with `systemctl status ryzen-tdp`, or read them back with no root at all from `/sys/kernel/ryzen_smu_drv/pm_table` (STAPM limit, STAPM value, PPT fast limit, PPT fast value, PPT slow limit, PPT slow value — little-endian floats, in that order) if the `ryzen_smu` module is loaded. A `oneshot` that has already run shows as `inactive (dead)`; that is success, not failure.
 - **The TV's DSC bit rate (10b) is live the moment the step runs**: the bpp write flags the output for a re-modeset on the next frame, so the TV blanks once. It is reapplied at every boot, and only a reboot loses it: amdgpu keeps it in RAM per connector, through suspend and the TV going off and on. `sudo cllpse-dsc-bpp status` reads the rate the adapter decodes at. While it is set, 4K144 and 4K165 do not fit the link and amdgpu rejects them, so run `sudo cllpse-dsc-bpp off` before trying either, and `on` after.
-- **Step 11's `zstd:1` applies to NEW writes only.** A mount option is not a property of the data — existing extents keep whatever level they were written at until something rewrites them. `btrfs filesystem defragment -r -czstd` would rewrite them and is deliberately *not* run: on a filesystem with Snapper snapshots it unshares extents and can multiply disk usage. Reads are unaffected either way, since zstd decompression speed is essentially level-independent.
 - **The boot splash / login screen needs its own command, deliberately not run by `apply.sh`'s main flow**: `omarchy plymouth set by theme omarchy-cllpse-theme-dark` (or `-light`), which needs sudo. A run that includes the theme step prints this as a reminder.
 
 ## Contents

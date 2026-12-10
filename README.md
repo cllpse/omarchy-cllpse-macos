@@ -23,9 +23,9 @@ your hardware — the CPU power limits in step 10 and the TV's DSC bit rate in
 step 10b — and gates each on the exact hardware it was measured on (the CPU and
 chassis; the TV and its USB-C adapter), so both are inert anywhere else. Both
 steps are also opt-in: `--all` skips them, and `apply.sh ryzen` / `apply.sh dsc`
-runs them. Six steps need sudo (keyd, the Chromium managed policy, the Chromium
-theme extension, those power limits, that bit rate, and the Btrfs compression
-level in `/etc/fstab`) and everything else is user-level. The theme extension's step also installs a passwordless sudo
+runs them. Five steps need sudo (keyd, the Chromium managed policy, the
+Chromium theme extension, those power limits and that bit rate) and everything
+else is user-level. The theme extension's step also installs a passwordless sudo
 rule, scoped to one root-owned script and three exact arguments, so that
 `omarchy theme set` can swap Chromium between light and dark without a prompt. Six things to settle first; everything after
 them can be handed to an agent.
