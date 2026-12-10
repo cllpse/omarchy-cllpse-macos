@@ -1,8 +1,8 @@
 -- Session-level Hyprland settings for cllpse-macos.
 -- Appended to ~/.config/hypr/hyprland.lua by overrides/apply.sh, which puts this
 -- block at the END of the file -- after `require("default.hypr.toggles")`. That
--- position matters for the keyboard layout, the window blur and the
--- floating-window titlebars below.
+-- position matters for the keyboard layout, the window blur, what stays
+-- opaque under Omarchy's Glassy toggle and the floating-window titlebars below.
 -- hl.env reaches Hyprland's own children from the next reload (checked
 -- 2026-10-23: a child exec'd after `hyprctl reload` saw a new variable), which
 -- covers the Omarchy shell. The systemd user environment, which apps launched
@@ -83,6 +83,33 @@ hl.config({
 if cllpse_macos_blur then
   hl.config({ decoration = { blur = cllpse_macos_blur } })
 end
+
+-- What must stay opaque, again, after the toggles. Omarchy 4.6's Glassy window
+-- opacity (Settings > Appearance > Window Opacity, the window-glassy toggle)
+-- sets o.window(".*", { opacity = "0.75 0.75" }) after looknfeel-decoration.lua,
+-- the bare ".*" rule that file must never have: the last matching rule wins
+-- (WindowRuleApplicator.cpp, Hyprland 0.57.2), so Figma, playing video and
+-- the 4.0.x exclusions (Resolve, PiP, Steam...) would dim with everything
+-- else. Every window the decoration file leaves without transparent-window is
+-- one of those, so one negative tag match pins them all (TagKeeper::isTagged
+-- takes "negative:"). Ordinary windows keep whatever the toggle picks. Without
+-- Glassy these two rules restate what is already in force. class = ".*" keeps
+-- them in the passes that re-run Glassy's class rule on every title change
+-- (looknfeel-decoration.lua says why): without it a probe with RetroArch's
+-- class read 0.75 under a stand-in for Glassy's rule, with it 1 1 (2026-12-10).
+o.window({ class = ".*", tag = "negative:transparent-window" }, { opacity = "1 1" })
+o.window({ class = ".*", tag = "video-playing" }, { opacity = "1 1" })
+
+-- Glassy also blurs eleven shell layers. All but the bar are full-screen or
+-- always mapped and opaque in both themes, the shape looknfeel-decoration.lua
+-- took out of its own layer blur on 2026-12-07 and 08 (the volume OSD at 82 fps
+-- with it, 165 without), so blur goes off on those again; a later layer rule
+-- wins too (LayerRuleApplicator.cpp). The bar is a strip and transparent here
+-- (step 7h), so it frosts as the toggle means it to.
+hl.layer_rule({
+  match = { namespace = "^omarchy-(menu|notifications|osd|polkit|reminders|clipboard|emojis|image-selector|keyboard-panel|network-qr)$" },
+  blur = false,
+})
 
 -- No titlebars on floating windows. Omarchy 4.6 (the 2026-12-08 update) loads
 -- its hyprbars fork, omarchy-hyprland-titlebars, from

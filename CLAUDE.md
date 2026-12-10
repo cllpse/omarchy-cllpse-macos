@@ -97,6 +97,24 @@ exclusions lists `transparent-window*`.
 toggle's reach. Figma Desktop: `.*[Ff]igma.*` against the class (live class is
 lowercase `figma-desktop`), untagged and pinned to `1 1`.
 
+**Every tag-matched opacity rule carries `class = ".*"` too.** An opacity
+remembers only the match properties of the rule that set it last, and a title
+or class change re-runs just the rules matching on those
+(`CWindowRuleApplicator::propertiesChanged`, Hyprland 0.57.2). Tag-only, ours
+sat out those passes, and Omarchy's class rule for Files, Nautilus, 1Password
+and Omawrite (`0.985 0.96`) won from their first title change until
+2026-12-10. Probe: a window's `hyprctl getprop address:<addr> opacity_inactive`
+reads 0.875 after its title has changed.
+
+Omarchy 4.6's **Glassy** (the third Window Opacity choice, toggle
+`window-glassy`) *is* a bare `.*` rule, `0.75 0.75`, loaded after our files,
+and it blurs eleven shell layers. `hyprland-env.lua` comes after it: every
+window without `transparent-window` and every `video-playing` one back to
+`1 1`, blur off on the ten layers that are not the bar (all full-screen or
+always mapped and opaque, the 82 fps OSD shape above). Ordinary windows take
+Glassy's 0.75. Verified on hidden probe windows under a stand-in rule; Glassy
+itself never switched on here (it also edits theme files and `gtk.css`).
+
 A window showing a playing video gets a `video-playing` tag at runtime (`1 1`),
 set by a Lua checker in `looknfeel-decoration.lua` from Hyprland's
 idle-inhibit flag; Hyprland has no event for that flag. Probe:

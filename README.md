@@ -454,7 +454,10 @@ same name (`omarchy-cllpse-theme-dark` / `-light`).
   rebuilds 4.0's every-window shape under that tag: `.*` is tagged, the
   windows that must stay opaque are untagged again, and `1.0 0.875` goes on
   whatever keeps the tag, later in load order than Omarchy's own `0.985 0.96`
-  on the same tag. (4.0.x tagged every window `+default-opacity` itself and
+  on the same tag, and with a `class = ".*"` term: Hyprland re-runs only the
+  class- and title-matched rules on a title change, and Omarchy gives Files,
+  Nautilus, 1Password and Omawrite their `0.985 0.96` by class, so until
+  2026-12-10 those four went back to it from their first title change. (4.0.x tagged every window `+default-opacity` itself and
   this file re-matched that tag; the upgrade left it matching nothing until
   2026-11-09.) Focused shipped at `0.99` for a long while — a hair of the
   same glass so it read as the same material as the unfocused windows rather
@@ -471,7 +474,11 @@ same name (`omarchy-cllpse-theme-dark` / `-light`).
   area, not the kernel. Omarchy's tag rather than one of ours, and never a bare
   `.*` opacity rule: Settings ▸ Appearance ▸ Window Opacity's "opaque" pins
   `transparent-window` to `1 1` after this file loads, so it keeps reaching
-  every window. The exclusions 4.0.x used to untag — DaVinci Resolve, PiP and
+  every window. Its third choice, Omarchy 4.6's Glassy, is such a bare rule
+  (`.*` at `0.75 0.75`, loading after this file) and blurs eleven shell layers
+  besides, so `hyprland-env.lua`, after it, pins every untagged window and
+  playing video back to `1 1` and turns blur off again on the ten that are not
+  the bar. The exclusions 4.0.x used to untag — DaVinci Resolve, PiP and
   webcam overlays, Steam, QEMU, RetroArch, YouTube/Zoom web apps — are untagged
   here now, matched by the classes and tags Omarchy's per-app files still set;
   4.5 ships none of its own, since nothing is transparent by default. Browsers
@@ -608,7 +615,9 @@ window blur is there too, for a different reason: Omarchy 4.6's glassy
 toggles (the dock's is on by default, gone here with the dock, which step 7h
 turns off) load after every user file and run
 `default/hypr/glass.lua`, which sets a blur of its own. So the block applies
-`looknfeel-decoration.lua`'s `cllpse_macos_blur` table once more.
+`looknfeel-decoration.lua`'s `cllpse_macos_blur` table once more, and keeps
+the opaque windows and the full-screen shell layers out of the Glassy window
+toggle's reach (the window-opacity item above).
 
 ### Everything else installed here
 

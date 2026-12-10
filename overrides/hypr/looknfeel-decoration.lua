@@ -126,7 +126,16 @@ o.window("com.libretro.RetroArch", { tag = "-transparent-window" })
 o.window("^WebcamOverlay-(small|medium|large)$", { tag = "-transparent-window" })
 o.window("(^.+-youtube\\.com__.*$|^.+-app\\.zoom\\.us__wc_home.*$)", { tag = "-transparent-window" })
 
-o.window({ tag = "transparent-window" }, { opacity = "1.0 0.875" })
+-- class = ".*" matches every window; it is there for Hyprland's re-checks. An
+-- opacity remembers only the match properties of the rule that set it last,
+-- and a title or class change re-runs just the rules that match on those
+-- (CWindowRuleApplicator::propertiesChanged, Hyprland 0.57.2). A tag-only rule
+-- sat out those passes, so the class rule in Omarchy's windows.lua that gives
+-- Files (folio), Nautilus, 1Password and Omawrite 0.985 0.96 won from their
+-- first title change on, a focused Files window paying the blur behind it
+-- (from 2026-11-09, Files since 4.6, to 2026-12-10; measured on a probe with
+-- 1Password's class).
+o.window({ class = ".*", tag = "transparent-window" }, { opacity = "1.0 0.875" })
 
 -- Browsers need no rule of their own anymore. 4.0.x stripped them out of the
 -- tag and pinned them to 1.0/0.985, which this file re-matched onto the
@@ -193,7 +202,8 @@ o.window(".*[Ff]igma.*", { tag = "-transparent-window", opacity = "1 1" })
 -- (com.anthropic.Claude, Electron) does: on 2026-10-17 it reported
 -- inhibitingIdle true and kept the tag, so it never frosted when unfocused.
 -- Those classes are listed in not_video below and never count as playing.
-o.window({ tag = "video-playing" }, { opacity = "1 1" })
+-- class = ".*" for the same re-checks as the transparent-window rule above.
+o.window({ class = ".*", tag = "video-playing" }, { opacity = "1 1" })
 
 local function has_tag(w, name)
   for _, t in ipairs(w.tags or {}) do
