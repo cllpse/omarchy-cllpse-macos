@@ -118,8 +118,9 @@ square canvas" until that was checked against the code), and before that a
 200px mark on a 256px canvas, from when `app-icons.sh` trimmed each raster and
 re-padded it to that ratio and the switcher undid the 200/256 at draw time.
 The canvases are not all square: 6 of the 19 here (7 of 26 until
-`org.gnome.DiskUtility` moved to `verbatim/` on 2026-11-13) and 28 of the
-switcher's 105 follow their ink's own aspect, `superset` the seventh and
+`org.gnome.DiskUtility` moved to `verbatim/` on 2026-11-13) and 25 of the
+switcher's 103 follow their ink's own aspect (measured 2026-12-10, after the
+tall Nautilus and Evince marks left with Omarchy 4.6's Files and Papers), `superset` the seventh and
 twenty-eighth since 2026-10-29, `com.t3tools.T3Code` the sixth and
 twenty-seventh since 2026-10-16, `grok` the fifth and twenty-sixth since
 2026-10-09 (it was 4 and 25).

@@ -740,7 +740,7 @@ chromium-theme/cllpse-chromium-theme-policy  the root-owned writer (light|dark|o
 chromium-theme/switcher/       the switcher extension (MV3, force-installed): on a policy refresh it enables the named theme, which Chromium applies without the "Installed theme" bar a fresh install raises
 omarchy/shell-bar.json        the recorded bar: widget layout, centerAnchor, disabledPlugins (jq-written into shell.json by step 7h)
 icons/icons/              app icons REPAINTED to the theme: <Icon=>.svg placed by hand; see its README for the naming + silhouette contract
-icons/verbatim/           full-colour marks copied UNTOUCHED; same 86 the switcher plugin ships, kept in step by hand
+icons/verbatim/           full-colour marks copied UNTOUCHED; same 84 the switcher plugin ships, kept in step by hand
 hooks/post-update.d/cllpse-macos-repair.sh  after an omarchy update, puts back the recorded links (lib.sh's link_recorded) that went missing
 hooks/font-set.d/cllpse-monospace.sh  after `omarchy font set`, rewrites fonts.conf's monospace rule so a mono font an app names stays first; linked by the fontconfig step
 hooks/post-boot.d/cllpse-bar-layout.sh  restores the declared bar layout once per session (`omarchy.sh --bar-only`), since the bar is drag-reorderable
