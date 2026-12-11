@@ -299,7 +299,10 @@ READMEs now retract. **Fix the file.**
 
 **Two marks deliberately differ.** `pi` is inset further (59%, 74% before the
 padding; its own XML comment says why), and `brwsr`, the user's own
-design, is left unpadded (93% × 100%), so it draws 1.25× the others. The script
+design, has no padding at all: its `viewBox` is its ink's own box (`17 0 130
+147` since 2026-12-11; Figma exports the pixel redraw on a 166 canvas with a
+margin, 78% × 89%, which reads as padding), so it draws 1.25× the others. A
+new export needs it tightened the same way. The script
 prints a `viewBox` for both; that is the script working, not a finding.
 
 **Measure the alpha extent, never a colour trim.** `magick -trim` trims whatever
@@ -367,15 +370,12 @@ looked.
 A wide wordmark (`npm`, `bat`, `systemd`) correctly fills 80% of its long axis
 and stays short. That is the logo, not missing padding — do not stretch it.
 
-**`brwsr` carries two edits for Qt**, both pixel-identical in rsvg: its
-Figma masks' shapes are white (QtSvg 6.12 ignores `mask-type:alpha` and reads
-a mask as luminance, which dimmed the whole mark), and its blurred group holds
-a `fill-opacity="0"` rect spanning the filter region (QtSvg cuts a blur at its
-source's bounding box, a hard edge on the left). That rect is not an export
-artefact. A new export needs both again; the blur filter's id moves between
-exports. The teal's texture is vector paths since 2026-12-07 and Qt draws it;
-before that it was an `feTurbulence` filter, which Qt does not support and
-drew flat. `omarchy-cllpse-plugin-switcher/AGENTS.md` has the same note.
+**`brwsr` carries one edit for Qt**, pixel-identical in rsvg: the
+`mask-type:alpha` frame mask Figma wraps round all its art has a white shape
+instead of grey `#D9D9D9`. QtSvg 6.12.1 reads every mask as luminance and drew
+the mark at 85%. A new export needs it again. QtSvg also ignores `clip-path`
+on a `<g>` and cuts a blur at its source's bounding box, which earlier exports
+needed edits for. `omarchy-cllpse-plugin-switcher/AGENTS.md` has the full note.
 
 ## 5. Verify
 
