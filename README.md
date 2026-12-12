@@ -256,10 +256,10 @@ same name (`omarchy-cllpse-theme-dark` / `-light`).
   not a theme (v4 strips `.lua` from git-cloned themes; `rounding` has no
   `colors.toml` key). `overrides/apply.sh` syncs a fenced block into
   `~/.config/hypr/looknfeel.lua` (`overrides/hypr/looknfeel-decoration.lua`)
-  setting `decoration.rounding = 18` — above the BUILD.md §5 fallback of 12
+  setting `decoration.rounding = 20` — above the BUILD.md §5 fallback of 12
   (26 is faithful but dramatic on tiled windows); this radius drives the shell
-  surface corners too. `decoration.rounding_power = 2.05` (a hair off a circular
-  arc — a stronger squircle pinches the border at the corner) with
+  surface corners too. `decoration.rounding_power = 2.8` (a squircle, as far
+  as Hyprland's border holds: above ≈ 3.4 it fattens at the corner) with
   `decoration.border_part_of_window = false` (border drawn outside each window,
   since 2026-10-30), enables `decoration.blur` (size 3,
   passes 5, vibrancy 0.50, vibrancy_darkness 0.50, noise 0.02, brightness/contrast
@@ -526,10 +526,12 @@ same name (`omarchy-cllpse-theme-dark` / `-light`).
 - **The Omarchy shell slaves its surface radius to `decoration:rounding`.**
   `Style.qml` runs `hyprctl getoption decoration:rounding` on startup and after
   `omarchy theme set`, so bar/menu/launcher/notification/OSD corners follow the
-  same 18 — but as a **plain circular arc**: `rounding_power` and `border_size`
+  same 20 — but as a **plain circular arc**: `rounding_power` and `border_size`
   don't reach the shell (its border widths come from generated `shell.toml`
-  tokens). At `rounding_power = 2.05` the windows curve only a hair tighter than
-  the bar and menu that mirror their radius. A live
+  tokens). At `rounding_power = 2.8` the windows' corners are visibly squarer than
+  the bar and stock menu that mirror their radius. The switcher and supermenu
+  are exceptions: their cards use the 31 px outer radius at power 2.8 and
+  refresh their geometry when Hyprland reloads its config. A live
   `hyprctl reload` alone won't update a running shell — `omarchy-restart-shell`
   or `omarchy theme set` does.
 - **`omarchy font set`** (Style ▸ Font) rewrites `~/.config/fontconfig/fonts.conf`

@@ -275,8 +275,8 @@ Three facts drive the mapping:
 
 | Setting | Value | Basis |
 |---|---|---|
-| rounding | `18` | macOS window corner radius [chosen] — 26 is the reported Tahoe toolbar-window figure, but it is third-party and dramatic on tiled windows; 18 sits above the 12 fallback and inside the pre-Tahoe range (16 and 14 earlier). Drives the shell surface radius too |
-| rounding_power | `2.05` | a hair off Hyprland's plain circular arc (`2.0`) [chosen] — a stronger squircle (`3`–`3.4`) was tried, but the border renderer draws the stroke's outer edge under-curved above ≈ 3 and it pinches at the 45° corner, so it is kept near circular. `2.2` was the spec's original figure and shipped for a while; it read as an inconsistency against the shell rather than as a curve, was dropped to a plain `2.0`, then to `2.1` — the same idea at half the deviation — and settled at `2.05`, half that again. The knob is windows-only anyway — the shell surfaces that mirror `rounding` stay a pure arc |
+| rounding | `20` | macOS window corner radius [chosen] — macOS 27 (Golden Gate) is reported at 20pt (third-party; one source says 16), down from Tahoe's reported 26 for toolbar windows. 18 shipped until 2026-12-12 (16 and 14 earlier), above the 12 fallback. Hyprland draws it at `rounding × rounding_power / 2` ("perceived roundness", `WindowPresentation.cpp:290`, 0.57.2): 28 px at power 2.8, 31 to the border's outer edge, measured off a screenshot on 2026-12-12. Stock shell surfaces use a plain 20 px arc. The switcher and supermenu use the 31 px outer radius |
+| rounding_power | `2.8` | a squircle [chosen 2026-12-12, with `rounding` 20] — as far as Hyprland's border holds: the stroke is 3.31 px at the 45° point against 3 on the edges, and a stronger squircle (`3`–`3.4`, tried earlier) fattened visibly; see the table below. Before 2.8: `2.2`, the spec's original figure, which read as an inconsistency against the shell rather than as a curve, then a plain `2.0`, `2.1` and `2.05` (until 2026-12-12). The switcher and supermenu use the same power; stock shell surfaces stay circular |
 | border_part_of_window | `false` | asked for on 2026-10-30 — border drawn as its own decoration *outside* the window rather than inside its tile. `true` (the Hyprland default) shipped until then; `false` was also used earlier, while `rounding_power` was high, because it curved a thin stroke's corner better |
 | border_size | `3` | asked for on 2026-10-16, one over Omarchy's default `2`, which shipped until then; the macOS hairline (`1`) is a weak focus cue in a tiling WM [chosen] |
 | gaps_in | `12` | Apple 8pt grid, `md` step [chosen] — widened from the `sm` step (`8`) for more breathing room between tiled windows |
@@ -292,23 +292,38 @@ Three facts drive the mapping:
 | active / inactive opacity | `1.0` / `0.875` | macOS windows are opaque when focused [chosen]; unfocused stays translucent so the blur pass renders through — overrides Omarchy's 0.985/0.96. Focused went 1.0 → 0.97 → 0.98 → `0.99`, which shipped for a long while to give the focused window a hair of the same glass rather than a flat cutout, at ~60% of the blur cost (15.1% vs 13.0% `drm-engine-gfx`); returned to `1.0` on request. Ghostty and Cursor alone had `0.98` focused on 2026-10-11, removed on request. A window showing a playing video stays `1.0` unfocused too [chosen] |
 | dim_inactive | `false` | [chosen] — tried at 0.10 and removed; a darkening pass stacked on the unfocused opacity muddied it and worked against the blur-through the opacity is there for |
 
-The 26pt figure comes from third-party reporting on Tahoe, not from a
-measurement of this machine — treat it as approximate. Tahoe radii are not
+The 26pt (Tahoe) and 20pt (macOS 27) figures come from third-party reporting,
+not from a measurement of a Mac — treat them as approximate. Tahoe radii are not
 uniform: windows without a toolbar are less rounded, and pre-Tahoe macOS used
 ~10–12pt. 26 is also dramatic on tiled windows.
 
-**Shipped: 18**, above the 12 fallback and inside the pre-Tahoe range (16 and 14
-were earlier picks). The 26 above is kept only as the provenance of where the
-number came from.
+**Shipped: 20** since 2026-12-12, macOS 27's reported figure; 18 before that,
+above the 12 fallback (16 and 14 were earlier picks). Tahoe's 26 is kept for
+comparison.
 
-`rounding_power` and the border interact: Hyprland's border renderer keeps the
-stroke's *inner* edge on the window's squircle but draws the *outer* edge
-under-curved, so above `rounding_power` ≈ 3 the stroke visibly fattens at the 45°
-corner. `border_part_of_window = false` (its own decoration rather than part of
-the window pass) buys headroom to ≈ 3.5–4, but there is no config fix past that
-in Hyprland 0.56.2 — which is why `rounding_power` is kept near circular at
-`2.05`. It is `false` now (the border outside the window), on request rather than
-for the corner.
+`rounding_power` and the border interact. Hyprland 0.57.2's border shader
+(`border.glsl`, set up in `CHyprBorderDecoration::draw` and
+`CHyprOpenGLImpl::renderBorder`, read 2026-12-12) draws the stroke as the band
+between two concentric superellipses of the same power, radius `rounding` and
+`rounding + border_size` (the `CORRECTIONOFFSET` there only acts below 2). Two
+superellipses of one power at different sizes are not parallel curves: the band
+is `border_size` thick along the straight edges and thickest at 45°, where it is
+`border_size × 2^(1/2 − 1/p)`, independent of the radius. At `border_size = 3`:
+
+| power | stroke at 45° |
+|---|---|
+| 2.05 | 3.03 px (+0.8%) |
+| 2.5 | 3.22 px (+7%) |
+| 2.8 (shipped) | 3.31 px (+10%) |
+| 3 | 3.37 px (+12%) |
+| 3.6 | 3.50 px (+17%) |
+| 4 | 3.57 px (+19%) |
+
+The earlier squircle trial found it visibly fattening from about 3 with the
+border inside the window, and about 3.5–4 with `border_part_of_window = false`;
+that is the +0.4–0.5 px band of this table. No config changes the shape of the
+band. 2.8 is kept, under that band; it was `2.05` until 2026-12-12. `border_part_of_window` is `false`
+now (the border outside the window), on request rather than for the corner.
 
 Window decoration belongs in the user Hyprland config, not the theme: v4 strips
 `.lua` files from git-cloned themes, so a theme-shipped decoration file would
@@ -383,10 +398,10 @@ Prefer scaling over hand-editing individual tokens.
 ### Corner radius
 
 Shell surfaces (menus, popovers) want ~12 — distinct from the window `rounding`
-of 18. Superseded on 4.0.4 [chosen]: the shell does not expose a corner-radius
+of 20. Superseded on 4.0.4 [chosen]: the shell does not expose a corner-radius
 config key at all. `Style.qml` reads `hyprctl getoption decoration:rounding` and
 slaves every surface to it, so shell and window radius are one value — the
-shipped 18 — and cannot be set apart.
+shipped 20 — and cannot be set apart.
 
 ---
 

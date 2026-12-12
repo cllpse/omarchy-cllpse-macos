@@ -13,17 +13,18 @@
 --
 -- The Omarchy shell (bar, menu, launcher, notifications, OSD) slaves its own
 -- surface corner radius to this value: Style.qml runs `hyprctl getoption
--- decoration:rounding` on startup and after `omarchy theme set`. So 18 rounds
+-- decoration:rounding` on startup and after `omarchy theme set`. So 20 rounds
 -- both the windows and the bar / menu / notifications.
 --
 -- rounding_power shapes the corner curve (2.0 = plain circular arc, higher =
--- squircle toward Apple's continuous corner). 2.05: a hair off circular. Two
--- other values were tried and are on the record -- 3-3.4 as a real squircle,
--- which pinches at the 45 degree corner because Hyprland's border renderer
--- draws the stroke's outer edge under-curved above ~3; and 2.2, which was
--- dropped for reading as an inconsistency against the shell rather than as a
--- curve; 2.1 halved that deviation and 2.05 halves it again. The radius ITSELF is
--- unchanged at 18 throughout; this is only the shape of the arc.
+-- squircle toward Apple's continuous corner). 2.8 since 2026-12-12, with the
+-- radius at 20: as far as the border holds. Hyprland draws the border as the
+-- band between two concentric superellipses (radius and radius + border_size),
+-- which are not parallel above 2: at 45 degrees the 3px stroke is 3.31px at
+-- 2.8, and the earlier 3-3.4 squircle trial saw it fatten visibly from ~3.4-3.6
+-- (+0.5px; BUILD.md section 5 has the table). Before 2.8: 2.2, dropped for
+-- reading as an inconsistency against the shell rather than as a curve, then
+-- 2.1 and 2.05 (2026-10 to 2026-12-12), each half the deviation.
 --
 -- It is windows-only -- the shell's Rectangle.radius ignores rounding_power, so
 -- the bar, menu and notifications are a pure arc whatever this says. Any value
@@ -389,8 +390,8 @@ cllpse_macos_blur = {
 hl.config({
   decoration = {
     dim_inactive = false,
-    rounding = 18,
-    rounding_power = 2.05,
+    rounding = 20,
+    rounding_power = 2.8,
     border_part_of_window = false,
     blur = cllpse_macos_blur,
   },

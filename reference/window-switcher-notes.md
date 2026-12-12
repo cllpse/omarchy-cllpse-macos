@@ -345,7 +345,7 @@ hover already use.
   two copies of the same window.
 - **The ghost rounds like a menu row.** `radius: Style.cornerRadius` — the same
   token a SUPER+SPACE menu row binds (`Menu.qml:1222` → `Menu.qml:98`), which is
-  `decoration:rounding`, 18 here. Bound rather than copied as a number, so the
+  `decoration:rounding`, 20 here. Bound rather than copied as a number, so the
   chip, the tiles and the card all round alike and a change to the compositor's
   rounding carries every one of them. The proportions line up as well as the
   number does: measured 48px tall against a menu row's 54 (`baseRowHeight`,
@@ -926,7 +926,7 @@ plugin-side theming. Under **omarchy-cllpse-theme** that means:
   18 corner, where concentric works out to 0, and the highlight drew at the
   card's full 18 instead, which read as too round for where it sat. The card's
   padding is now its own token, `switcher-card-padding`, defaulting to 6 (7 at
-  text size 13): inset 2 + 7 = 9, corner 18 − 9 = 9. The card draws in closer
+  text size 13): inset 2 + 7 = 9, corner 20 − 9 = 11 (18 − 9 = 9 until the rounding went to 20 on 2026-12-12). The card draws in closer
   around the strip as a result. The rounding is Hyprland's and does not scale,
   so a larger text size, which grows the padding, rounds the highlight less;
   `innerRadius` floors at 0;
