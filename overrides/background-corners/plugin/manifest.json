@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "cllpse.background-corners",
+  "name": "Background Corners",
+  "version": "1.0.0",
+  "author": "cllpse",
+  "description": "Rounds desktop background screen corners to match Hyprland window rounding and rounding_power without aliasing",
+  "kinds": [
+    "service"
+  ],
+  "entryPoints": {
+    "service": "Service.qml"
+  }
+}

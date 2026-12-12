@@ -571,6 +571,15 @@ hl.layer_rule({
   animation = "none",
 })
 
+-- Background screen-corner masks sit on WlrLayer.Bottom right above
+-- omarchy-background and must appear/disappear without a fade on modesets or
+-- shell restarts.
+hl.layer_rule({
+  match = { namespace = "^cllpse-background-corners$" },
+  no_anim = true,
+  animation = "none",
+})
+
 -- ── Animation speed (4x, on whole 165Hz frames) ────────────────────────────
 -- Can't live in the theme: colors.toml/shell.toml carry no animation keys at
 -- all (checked shell.toml.tpl), and the shell's own per-component durations

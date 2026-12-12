@@ -97,6 +97,9 @@ say "Removing supermenu plugin symlink"
 # ours to delete, by the same rule as the switcher's icon folder below.
 [[ -L ~/.config/omarchy/plugins/cllpse.supermenu ]] && rm -f ~/.config/omarchy/plugins/cllpse.supermenu
 
+say "Removing background-corners plugin symlink"
+[[ -L ~/.config/omarchy/plugins/cllpse.background-corners ]] && rm -f ~/.config/omarchy/plugins/cllpse.background-corners
+
 say "Removing xkb us-danish-letters symbols file"
 rm -f ~/.config/xkb/symbols/us-danish-letters
 
@@ -470,11 +473,11 @@ if [[ -f $shell_json ]]; then
   [[ -s $STATE/previous-bar-layout ]] && prev_layout="$(<"$STATE/previous-bar-layout")"
   _shell=$(mktemp)
   if jq --arg id cllpse.window-switcher --arg old io.eject.window-switcher \
-        --arg menu cllpse.supermenu \
+        --arg menu cllpse.supermenu --arg corners cllpse.background-corners \
         --arg prev "$prev_bar" --arg layout "$prev_layout" '
         # Both switcher ids: the plugin declared io.eject.window-switcher before
         # the rename, and apply.sh is the only thing that ever put either there.
-        .plugins = ((.plugins // []) | map(select(.id != $id and .id != $old and .id != $menu)))
+        .plugins = ((.plugins // []) | map(select(.id != $id and .id != $old and .id != $menu and .id != $corners)))
         | if $prev == "" then . else .bar.transparent = ($prev == "true") end
         | if $layout == "" then . else
             ($layout | fromjson) as $l

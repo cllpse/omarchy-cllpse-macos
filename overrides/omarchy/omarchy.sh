@@ -24,6 +24,7 @@ bar_only=false
 shell_json=~/.config/omarchy/shell.json
 switcher_id=cllpse.window-switcher
 supermenu_id=cllpse.supermenu
+corners_id=cllpse.background-corners
 # See README.md (2)
 switcher_id_legacy=io.eject.window-switcher
 bar_json="$HERE/omarchy/shell-bar.json"
@@ -34,6 +35,7 @@ elif [[ ! -f $bar_json ]]; then
 else
   _want=$(mktemp)
   if jq --arg id "$switcher_id" --arg old "$switcher_id_legacy" --arg menu "$supermenu_id" \
+        --arg corners "$corners_id" \
         --argjson baronly "$bar_only" --slurpfile bar "$bar_json" '
         $bar[0] as $b
         # The live tray entry, wherever it currently sits, for its pinned/hidden.
@@ -42,7 +44,8 @@ else
         | (if $baronly then . else .plugins = ((.plugins // [])
             | map(select(.id != $old))
             | if any(.id == $id) then . else . + [{ id: $id }] end
-            | if any(.id == $menu) then . else . + [{ id: $menu }] end) end)
+            | if any(.id == $menu) then . else . + [{ id: $menu }] end
+            | if any(.id == $corners) then . else . + [{ id: $corners }] end) end)
         | (if $baronly then . else .bar.transparent = true end)
         | .bar.centerAnchor = $b.bar.centerAnchor
         | .bar.layout = ($b.bar.layout | with_entries(.value |= map(
@@ -80,7 +83,7 @@ else
       if [[ $bar_only == true ]]; then
         say "shell.json -> bar layout restored from shell-bar.json"
       else
-        say "shell.json -> $switcher_id + $supermenu_id enabled, bar.transparent = true, bar layout + disabledPlugins applied"
+        say "shell.json -> $switcher_id + $supermenu_id + $corners_id enabled, bar.transparent = true, bar layout + disabledPlugins applied"
       fi
     fi
   else

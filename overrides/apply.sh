@@ -171,6 +171,9 @@ if [[ ! -f "$REPO/omarchy-cllpse-plugin-supermenu/manifest.json" ]]; then
 fi
 link_recorded "$REPO/omarchy-cllpse-plugin-supermenu" ~/.config/omarchy/plugins/cllpse.supermenu
 
+say "Linking the background-corners plugin into ~/.config/omarchy/plugins/"
+link_recorded "$REPO/overrides/background-corners/plugin" ~/.config/omarchy/plugins/cllpse.background-corners
+
 
 }
 
@@ -415,7 +418,7 @@ STEPS=(
   "bar|optin|Reset the top bar to the declared layout|run:omarchy --bar-only|"
   "figma|optin|Install or update Figma Desktop (network, opt-in)|run:figma --no-apply|applications"
   "state||Record the pre-existing font and theme, for revert.sh|fn:step_state|"
-  "symlinks||Symlink both themes + both plugins (switcher, supermenu)|fn:step_symlinks|"
+  "symlinks||Symlink both themes + plugins (switcher, supermenu, background-corners)|fn:step_symlinks|"
   "fonts||SF + Comic Code fonts|run:fonts|"
   "fontconfig||fontconfig drop-ins (UI font, SF autohint)|run:fontconfig|"
   "monospace||Point monospace at SF Mono (omarchy font set)|fn:step_monospace|fonts,state"
