@@ -687,7 +687,7 @@ cursor/settings.json          editor prefs Cursor and VS Code share, jq-merged i
 cursor/settings.cursor.json   Cursor's own keys, merged over the shared ones in Cursor only
 cursor/settings.vscode.json   VS Code's own keys (as configured by hand 2026-10-17), merged over the shared ones in VS Code only
 cursor/editors.sh             the editors table (profile, extensions dir, hook link name) that cursor.sh, the chrome hook and revert.sh all read
-hypr/hyprland-env.lua         OMARCHY_MENU_FONT + QML_DISABLE_DISTANCEFIELD + GDK_WAYLAND_DISABLE (GTK4 blur) + cursor theme/size + no_warps + kb layout + window blur after the glassy toggles + opaque windows and no shell-layer blur after Glassy
+hypr/hyprland-env.lua         OMARCHY_MENU_FONT + QML_DISABLE_DISTANCEFIELD + GDK_WAYLAND_DISABLE (GTK4 blur) + cursor theme/size + no_warps + kb layout + window blur after the glassy toggles + opaque windows and no shell-layer blur after Glassy + floating titlebars and shadows off
 hypr/window-switcher-bindings.lua  SUPER+TAB keybinds driving the switcher plugin.
                                    The plugin repo ships a GENERIC copy for other
                                    people; this one is the local variant, and carries

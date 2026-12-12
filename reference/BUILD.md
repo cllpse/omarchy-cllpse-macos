@@ -281,7 +281,7 @@ Three facts drive the mapping:
 | border_size | `3` | asked for on 2026-10-16, one over Omarchy's default `2`, which shipped until then; the macOS hairline (`1`) is a weak focus cue in a tiling WM [chosen] |
 | gaps_in | `12` | Apple 8pt grid, `md` step [chosen] — widened from the `sm` step (`8`) for more breathing room between tiled windows |
 | gaps_out | `24` | 2× inner step, the grid's `xxl` step [chosen] — widened from `lg` (`16`) |
-| shadow range | `40` | large and soft [chosen]. *Not applied: shadow is off, Omarchy's `shadow.enabled = false`, which `looknfeel-decoration.lua` leaves alone; this row and the two below are the values to use if it is turned on* |
+| shadow range | `40` | large and soft [chosen]. *Not applied: no window draws a shadow. Omarchy's `shadow.enabled = false` until its 4.6 floating workspaces turn it on for their windows; since 2026-12-12 `hyprland-env.lua` keeps it enabled (so that runtime path skips) and sets `no_shadow` on every window. This row and the two below are the values to use if shadows are wanted* |
 | shadow offset | `0 8` | macOS shadows sit below the window [chosen] |
 | shadow colour | `rgba(00000040)` | [chosen] |
 | blur size / passes | `3` / `5` | effective spread ≈ size × 2^(passes−1), so ≈48 against ≈32 for section 5's own 8/3 [chosen]. Picked live on 2026-10-11 from `7` / `4` (≈56), via 8/4, 6/4 and 4/5 (≈64): a touch less blur, with the 5th pass's smoother falloff. The earlier walk found 12/4 (≈96), 10/4 and 8/4 washed the backdrop into a flat field, and 6/3 (≈24) lost the glass altogether. More passes rather than a larger size because for a given spread more passes at smaller size renders smoother — dual-Kawase widens by pushing sampling offsets apart, and large offsets artifact first |

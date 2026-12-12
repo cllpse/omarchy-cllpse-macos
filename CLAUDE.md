@@ -46,9 +46,13 @@ keyboard layout, and the blur again (the global `cllpse_macos_blur`, defined
 in `looknfeel-decoration.lua`), and the floating-window titlebars Omarchy
 4.6 switches on from `workspace-modes.lua` inside `default.hypr.toggles`
 (`plugin.hyprbars.enabled = false`, guarded on the plugin being loaded; since
-2026-12-08). A toggle applies through a full reload, so
+2026-12-08), and the shadows the same file gives floating-workspace windows
+(since 2026-12-12: `shadow.enabled` stays true, so its runtime
+`set_up_floating()` skips adding its rules, and a `.*` rule sets `no_shadow`
+after the load-time ones). A toggle applies through a full reload, so
 that order holds. Probe: `hyprctl getoption decoration:blur:passes` reads 5;
-`hyprctl getoption plugin:hyprbars:enabled` reads false.
+`hyprctl getoption plugin:hyprbars:enabled` reads false; `hyprctl getprop
+address:<floating window> no_shadow` reads true.
 
 ### A blurred layer costs blur on every frame that touches it, seen or not
 

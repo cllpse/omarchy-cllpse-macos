@@ -124,3 +124,14 @@ hl.layer_rule({
 if hl.plugin and hl.plugin.hyprbars then
   hl.config({ plugin = { hyprbars = { enabled = false } } })
 end
+
+-- No shadows on floating windows. The same file's set_up_floating() turns
+-- shadows on for windows on a floating workspace (its tag), and it runs either
+-- while the config loads, inside default.hypr.toggles, or at runtime the
+-- moment a workspace starts floating (Super+L), adding its rules after every
+-- one of ours. It does so only when decoration.shadow.enabled is false, so
+-- shadows stay enabled here, which makes the runtime call skip its shadow
+-- block, and no window draws one: no_shadow on everything, after the load-time
+-- call's own ".*" and tag rules (the last matching rule wins).
+hl.config({ decoration = { shadow = { enabled = true } } })
+o.window({ class = ".*" }, { no_shadow = true })
