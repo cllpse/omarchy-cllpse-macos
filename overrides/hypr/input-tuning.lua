@@ -77,3 +77,16 @@ hl.config({
     mouse_refocus = false,
   },
 })
+
+-- Wheel distance per app. brwsr is the reference (overrides/hypr/README.md,
+-- "Wheel distance"): a notch reaches it as value120 = 180 (the 1.5 above),
+-- which Chromium scrolls as 180 CSS px at its dpr of 1.5, 270 device px.
+-- Apps with a setting of their own match it there (Ghostty's
+-- mouse-scroll-multiplier, VS Code and Cursor's three
+-- mouseWheelScrollSensitivity keys). One without gets the notch scaled here:
+-- scroll_mouse replaces scroll_factor for that window, it does not multiply it.
+--
+-- Files (folio, Omarchy 4.6): its KineticScroll moves a fixed 96 px per 120
+-- units, and Qt runs at scale 1 here, so 270 / 96 = 2.8125 (value120 338).
+-- A folio build that changes kWheelStepPixels needs this again.
+o.window({ class = "^folio$" }, { scroll_mouse = 2.8125 })

@@ -87,6 +87,38 @@ the allowlist already prunes, and it now opens Files, Omarchy's file manager
 since 4.6, from `macos-shortcuts.lua` (it opened Flea until 2026-12-09). Every
 entry the menu holds is searchable in the supermenu.
 
+## 6. Wheel distance: every app scrolls as far a notch as brwsr
+
+brwsr is the reference (since 2026-12-12). At `scroll_factor = 1.5` a notch
+reaches a client as `value120 = 180`, and brwsr's pages, which take the wheel
+from Chromium's own Wayland code since its CEF embedding of 2026-12-11, scroll
+that as **180 CSS px at a dpr of 1.5: 270 device px**, measured with a page
+logging `wheel` and `scroll` events (one event, `deltaY` 180, `wheelDeltaY`
+-180). Before that embedding brwsr scrolled GPUI's 3 lines a notch, which is
+the "the multiplier changed" of 2026-12-12: Hyprland, aquamarine and
+Chromium's `wayland_pointer.cc` were diffed across the 12-07 and 12-10 updates
+and none of them changed their wheel path.
+
+Every other app converts the notch in its own unit, so each is matched where
+it has a knob:
+
+| App | Unit | Was | Set to |
+|---|---|---|---|
+| Ghostty | rows: 1.5 × multiplier × the 32 px cell | 0.95, 46 px | `discrete:5.625` in `../ghostty/ghostty.conf` |
+| VS Code, Cursor | 50 CSS px × `wheelDeltaY/120` × sensitivity, at dpr 1.556 (GTK text factor) × 0.923 (`window.zoomLevel` -0.439) | 1, 108 px | 2.5 on the editor, list and terminal keys in `../cursor/settings.json` |
+| Files (folio) | a fixed 96 px per 120 units, Qt at scale 1 | 144 px | `scroll_mouse = 2.8125` on class `folio` in `input-tuning.lua` |
+
+`scroll_mouse` replaces `scroll_factor` for that window, it does not multiply
+it, and it is the lever for any further app without a setting of its own:
+270 / (its px per 120 units). Electron apps already land within 4% (dpr 1.556
+against brwsr's 1.5). GTK4 scrolled windows step `page_size^(2/3)` a notch,
+so no factor matches them at every height. What moves the reference: the
+global `scroll_factor`, brwsr's page zoom, and the text size (Ghostty's cell,
+VS Code's dpr). The VS Code figure is from its source and the measured
+`wheelDeltaY`, not measured inside VS Code. Probes:
+`ghostty +show-config | grep mouse-scroll`, and on a Files window
+`hyprctl getprop address:<addr> scroll_mouse` reads 2.8125.
+
 ## From the step table
 
 `OMARCHY_MENU_FONT` + `QML_DISABLE_DISTANCEFIELD` (native, hinted text in the shell and both plugins; [`../fontconfig/README.md`](../fontconfig/README.md)) + `GDK_WAYLAND_DISABLE=ext_background_effect_manager_v1` (without it GTK 4.24 opts every GTK4 window, Ghostty included, out of Hyprland's blur; [`hyprland-env.lua`](hyprland-env.lua)) + cursor theme + `no_warps` + keyboard layout + the window blur re-applied after Omarchy 4.6's glassy toggles, whose `glass.lua` sets its own (`cllpse_macos_blur`, defined in `looknfeel-decoration.lua`) + after the Glassy window toggle's bare `.*` opacity, every window without `transparent-window` (Figma and the exclusions) and every `video-playing` one pinned to `1 1` again, and blur off on the ten full-screen or always-mapped shell layers it blurs (the bar keeps it) + floating windows' titlebars off (`plugin.hyprbars.enabled = false`: Omarchy 4.6 turns on its `omarchy-hyprland-titlebars` plugin for every floating window from `workspace-modes.lua`, inside `default.hypr.toggles`, so only this block comes after it; disabled, the plugin reserves no height and draws nothing) + no shadows on floating windows (the same file's `set_up_floating()` gives floating-workspace windows one, at load or the moment a workspace starts floating; `decoration.shadow.enabled` stays true so the runtime call skips its rules, and `no_shadow` on every window, after the load-time ones)

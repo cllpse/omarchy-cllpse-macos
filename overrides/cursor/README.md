@@ -124,6 +124,14 @@ button and the `custom` title bar's min/max/close all hidden) merged into
 Omarchy. The Bearded keys are the override's one marketplace dependency;
 everything else in it is a stock Cursor key
 
+The wheel runs on `editor.`, `workbench.list.` and
+`terminal.integrated.mouseWheelScrollSensitivity`, three settings each
+defaulting to 1, all `2.5` since 2026-12-12, so a notch scrolls brwsr's 270
+px (108 px before): Monaco moves 50 CSS px per `wheelDeltaY / 120` and the
+window's dpr is 1.436 at this text size and zoom. The arithmetic is in
+[`../hypr/README.md`](../hypr/README.md), "Wheel distance". The editor key
+coerces 0 back to 1.
+
 ## Indent guides: only the current scope's
 
 Cursor has no "active guide only" setting, so `cursor-chrome.sh` paints the
