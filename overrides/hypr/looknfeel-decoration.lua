@@ -494,8 +494,8 @@ hl.config({
 --   ignore_alpha = 0.6,
 -- })
 
--- A short fade-in on the keyboard-driven panels, and on our switcher and
--- supermenu.
+-- A short fade-in on the keyboard-driven panels. Our switcher and supermenu
+-- reveal and hide immediately.
 --
 -- Hyprland fades a layer surface as it maps (`fadeLayersIn`, 60.6ms on
 -- almostLinear at our speeds), but Omarchy opts its own panels out of it:
@@ -529,36 +529,22 @@ hl.config({
 -- would only ever be seen on a shell restart, and Omarchy keeps it instant for
 -- that reason.
 --
--- The supermenu is here for the same reason the Omarchy menu is: it replaced
--- that menu on SUPER+SPACE, and should open the way it did. Omarchy's no_anim
--- list never named it, so it would fade without this line too; stating it keeps
--- the two in step if that list ever grows.
 hl.layer_rule({
-  match = { namespace = "^(omarchy-menu|omarchy-image-selector|omarchy-emojis|omarchy-clipboard|omarchy-keyboard-panel|omarchy-window-switcher-hud|omarchy-supermenu)$" },
+  match = { namespace = "^(omarchy-menu|omarchy-image-selector|omarchy-emojis|omarchy-clipboard|omarchy-keyboard-panel)$" },
   no_anim = false,
   animation = "fade",
 })
 
--- The switcher has been in and out of the list above.
---
--- It shipped with a no_anim rule of its own: the card landed under the
--- keypress while Hud.qml faded the scrim alone (120ms, Easing.OutCubic), the
--- one split the compositor cannot make, since a card and its scrim are one
--- layer surface. It then joined this rule for consistency with the panels
--- (measured at 133ms on easeOutQuint, layersIn speed 1.33 ds), and left it
--- again because a card that ramps in reads as slower than one that is simply
--- there. Then its scrim was switched off (showScrim in Hud.qml), which left
--- the strip opening as a hard cut with nothing fading at all, and it came back
--- in for the fade.
---
--- The scrim's code and its QML fade are kept; the QML fade is now 60ms on
--- Hyprland's `default` curve, shared with the selection fade
--- (root.animDuration / root.animCurve in Hud.qml). Turned back on as things stand,
--- it fades with the card here and that QML ramp runs on top, so the dim lands a
--- little behind the card. For the split instead, take the namespace out of the
--- list above AND give it `no_anim = true, animation = "none"`: leaving it out
--- is not enough, since Omarchy's no_anim list never named it and it would
--- still fade on fadeLayersIn like any other layer.
+-- Reveal and hide both plugins immediately. A separate no_anim rule is needed:
+-- leaving them out of the fade rule would leave Hyprland's default layer fade.
+hl.layer_rule({
+  match = { namespace = "^(omarchy-window-switcher-hud|omarchy-supermenu)$" },
+  no_anim = true,
+  animation = "none",
+})
+
+-- The switcher's optional scrim (showScrim in Hud.qml) keeps its own QML
+-- fade-in if enabled. It has no fade-out: closing unmaps the surface at once.
 
 -- The supermenu's keystroke catcher (omarchy-supermenu-catcher) is a 1x1
 -- transparent surface that takes the keyboard while the card is being built,

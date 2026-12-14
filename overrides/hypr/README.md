@@ -141,11 +141,11 @@ stale) + 4× animation speeds on whole
 165Hz frames (floor 10 frames, 60.6ms; was 7 frames, 58ms at 120Hz, 3.5× on
 0.6, 3× on 1), except the
 focus fade (`fadeSwitch`), which Omarchy leaves off and which runs here at the
-60.6ms floor on `default`, like the plugins' fades +
+60.6ms floor on `default`, like the plugins' internal fades +
 `layer_rule` blur on the shell surfaces + `layer_rule` re-enabling the layer
-fade on the keyboard-driven panels, the window switcher and the supermenu (the
-switcher's scrim is switched off for now via `showScrim` in its `Hud.qml`, so
-the fade there is the card's)
+fade on the keyboard-driven panels + a separate `no_anim` rule making the
+window switcher and supermenu reveal and hide immediately (the switcher's
+scrim is switched off via `showScrim` in its `Hud.qml`)
 
 ## From the step table
 

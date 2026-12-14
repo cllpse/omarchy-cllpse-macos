@@ -373,22 +373,20 @@ rule against 165 fps out of it. The menu and both plugins had left it earlier
 lowered again.
 
 A second `layer_rule` re-enables Hyprland's layer fade (measured ~130ms when `fadeLayersIn` sat at the old 100ms floor; 60.6ms now, 10 frames at 165Hz) for the
-keyboard-driven panels — menu, clipboard, emojis, image-selector,
-keyboard-panel — and for both plugins. The supermenu replaced the menu on
-`SUPER+SPACE` and opens the way it did. The switcher has been in and out of the
-rule (`looknfeel-decoration.lua` has the history): it is in again now that its
-scrim is switched off (`showScrim` in `Hud.qml`), since without the fade the
-strip opened as a hard cut. The scrim and its own QML fade are kept; turned back
-on, it fades with the card and its QML ramp stacks on top. Omarchy opts its panels
-out in `default/hypr/apps/omarchy-shell.lua` while leaving notifications, OSD,
-polkit and reminders fading, so the shell was inconsistent with itself; layer
-rules accumulate and ours load later, so this needs no edit to Omarchy's file.
-The bar is deliberately excluded: it is persistent chrome, so the fade would
-only ever show on a shell restart. A third (a fourth until the switcher's own
-`no_anim` rule went) gives the supermenu's keystroke
-catcher (`omarchy-supermenu-catcher`) `no_anim`: a 1x1 transparent surface the
-plugin unmaps and recreates on every open, so a fade there would be a snapshot
-and frames nobody sees.
+keyboard-driven panels — menu, clipboard, emojis, image-selector and
+keyboard-panel. A following rule gives both plugins `no_anim = true` and
+`animation = "none"`, so they reveal and hide immediately. Removing them from
+the fade rule alone would leave Hyprland's default layer fade. The switcher's
+scrim stays off (`showScrim` in `Hud.qml`); its own QML fade-in remains if the
+scrim is enabled. Omarchy opts its panels out in
+`default/hypr/apps/omarchy-shell.lua` while leaving notifications, OSD, polkit
+and reminders fading, so the shell was inconsistent with itself; layer rules
+accumulate and ours load later, so this needs no edit to Omarchy's file. The bar
+is deliberately excluded: it is persistent chrome, so the fade would only ever
+show on a shell restart. A third gives the supermenu's keystroke catcher
+(`omarchy-supermenu-catcher`) `no_anim`: a 1x1 transparent surface the plugin
+unmaps and recreates on every open, so a fade there would be a snapshot and
+frames nobody sees.
 
 Injected blocks are wrapped in `>>> cllpse-macos overrides >>>` fences (comment
 leader `--` in Lua, `//` in JSONC, `#` in shell — Ghostty config takes `#`;
